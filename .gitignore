@@ -1,16 +1,15 @@
-# Build output
-target/
-out/
-bin/
-*.class
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.local
+
+# Logs
+npm-debug.log*
 
 # IDE
 .idea/
-*.iml
 .vscode/
-.settings/
-.project
-.classpath
 
 # OS
 .DS_Store

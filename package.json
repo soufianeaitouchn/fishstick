@@ -1,0 +1,25 @@
+{
+  "name": "fishstick",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Browser chess app with two educational search bots: Greedy Best-First Search and Depth-Limited DFS.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "react": "^19.1.0",
+    "react-chessboard": "^5.0.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "vite": "^7.0.0",
+    "vitest": "^3.2.0"
+  }
+}

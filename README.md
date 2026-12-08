@@ -1,71 +1,70 @@
-# Chess Solver
+# Fishstick
 
-A chess engine written in Java that analyzes a position and shows the best move, with a graphical interface.
-School project (EMSI), group of 3.
+A browser chess app with two educational search bots:
 
-## Project structure
+- **Greedy Best-First Search**: picks the move with the best immediate score (one ply).
+- **Depth-Limited DFS**: explores move sequences up to a set depth and plays toward the best-scoring line.
 
-```
-src/main/java/chess/
-  Main.java     Entry point
-  board/        Member 1: board representation, FEN, move generation, game rules
-  engine/       Member 2: evaluation and search (minimax, alpha-beta, ...)
-  gui/          Member 3: graphical interface (Swing)
-src/main/resources/pieces/   Piece images
-src/test/java/chess/         JUnit tests (perft, search, puzzles)
-docs/                        Report and notes
-pom.xml                      Maven build file
-```
+Play Human vs Human, or Human vs Bot with the algorithm of your choice, and compare how each bot searches in the analysis panel.
 
-## Shared interfaces
-
-Agreed by the whole team. Do not change them without telling the others.
-
-```java
-// chess.board
-Board board = Board.fromFen(fen);       // or Board.startPosition()
-List<Move> moves = board.legalMoves();
-board.makeMove(move);
-board.undoMove();
-board.isCheck(); board.isCheckmate(); board.isStalemate(); board.isGameOver();
-board.pieceAt(square);                  // 'P', 'n', ... or '.' if empty
-board.toFen();
-
-// chess.engine
-SearchResult result = new Search().bestMove(board, 2000);   // time limit in ms
-result.bestMove(); result.score(); result.mainLine(); result.depth();
-```
-
-- Squares are numbered `0..63`: `0 = a1`, `7 = h1`, `56 = a8`, `63 = h8`.
-- Moves convert to and from UCI text: `e2e4`, `e7e8q` (promotion).
-- Scores are in centipawns from White's point of view (positive = White is better).
-
-## Requirements
-
-- JDK 21 or newer
-- An IDE: IntelliJ IDEA (recommended) or VS Code with the Java extension pack.
-  Both include Maven, so it does not need a separate install.
-
-## Run
-
-In IntelliJ: open the project folder (it detects `pom.xml`), then run `chess.Main`.
-
-From the command line (needs Maven installed):
-
-```
-mvn compile exec:java     # run the app
-mvn test                  # run the tests
-```
+Neither bot models the opponent's best reply the way Minimax does, so they are learning tools, not strong engines.
 
 ## Team
 
-| Member | Part |
-|---|---|
-| Member 1 | Board and move generation |
-| Member 2 | Evaluation and search |
-| Member 3 | GUI, integration, testing |
+| Member | Part | Files |
+|---|---|---|
+| Nez | Greedy Best-First Search | `src/engine/algorithms/greedy.js` |
+| Sufian | Depth-Limited DFS | `src/engine/algorithms/dfs.js` |
+| Abdelouafi | React interface | `src/components/`, `src/App.jsx`, `src/hooks/` |
+
+The full spec and task briefs are in [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md).
+
+## Setup
+
+Requires [Node.js](https://nodejs.org) 20.19 or newer.
+
+```
+npm install
+npm run dev       # start the app at http://localhost:5173
+npm test          # run the tests
+npm run build     # production build
+```
+
+## Structure
+
+```
+src/
+  App.jsx, main.jsx
+  components/        UI: board, setup, controls, history, analysis panel
+  hooks/             useChessGame: live game state
+  engine/
+    chessGame.js     shared chess.js wrapper
+    evaluation.js    shared evaluation function (both bots use it)
+    algorithms/      greedy.js, dfs.js
+    index.js         getBotMove(algorithm, options): the only entry point the UI uses
+  utils/, styles/
+docs/
+  PROJECT_SPEC.md          spec and task briefs
+  decisions.md             shared technical decisions
+  ALGORITHM_COMPARISON.md  results
+```
+
+## Bot contract
+
+```js
+getBotMove("greedy" | "dfs", { fen, depth, timeLimitMs })
+// -> { move: { from, to, promotion? } | null, score, positionsEvaluated,
+//      elapsedMs, depthReached, algorithm }
+```
 
 ## Workflow
 
-- Never push directly to `main`: work on a branch (`board/movegen`, `engine/alphabeta`, `gui/board-view`...) and open a pull request.
-- Run the tests before pushing.
+- Work on your branch: `feature/greedy-bot-nez`, `feature/dfs-bot-sufian`, `feature/react-ui-abdelouafi`.
+- Don't change shared contracts (`chessGame.js`, `evaluation.js`, `index.js`, the result shape) without telling the team.
+- Run `npm test` before opening a pull request, and ask a teammate to review it.
+
+## Known limitations
+
+- Greedy looks one move ahead and can miss the opponent's immediate threat.
+- DFS searches deeper but assumes nothing about the opponent's best reply.
+- Searches run on the main thread, so the page may pause while a bot thinks.
