@@ -34,3 +34,116 @@ body {
   border-radius: 8px;
   padding: 0.75rem 1rem;
 }
+
+h1 {
+  margin: 0 0 1rem;
+}
+
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.setup {
+  margin-bottom: 1.5rem;
+}
+
+.setup-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: flex-end;
+}
+
+.setup-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+
+select,
+button {
+  font: inherit;
+  padding: 0.35rem 0.6rem;
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid #8a6d3b;
+  border-radius: 6px;
+  background: #b58863;
+  color: #fff;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.muted {
+  color: #666;
+  font-size: 0.9rem;
+}
+
+.status {
+  font-weight: 600;
+}
+
+.status-check {
+  color: #c62828;
+}
+
+.status-over {
+  color: #1b5e20;
+}
+
+.warning {
+  color: #a15c00;
+  font-size: 0.9rem;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0 0 0.5rem;
+}
+
+.metrics dt {
+  color: #666;
+}
+
+.metrics dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 220px;
+  overflow-y: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.history li {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr 1fr;
+}
+
+.move-number {
+  color: #666;
+}
+
+@media (max-width: 800px) {
+  .layout {
+    flex-direction: column;
+  }
+}

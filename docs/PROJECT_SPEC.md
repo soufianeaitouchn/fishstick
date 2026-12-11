@@ -441,9 +441,9 @@ Before merging:
 - [x] Existing framework/build setup: `React + Vite`
 - [x] Package manager (npm / pnpm / yarn): `npm`
 - [x] Test framework: `Vitest`
-- [ ] Default DFS depth: `TODO`
-- [ ] Bot calculation time limit: `TODO`
-- [ ] Evaluation features beyond material: `TODO`
+- [x] Default DFS depth: `2` (see decisions.md)
+- [x] Bot calculation time limit: `3000 ms` in the app (see decisions.md)
+- [x] Evaluation features beyond material: `none for v1` (see decisions.md)
 - [ ] Teacher approval of the two algorithm definitions: `TODO`
 - [ ] Who will prepare the final report and presentation: `TODO`
 

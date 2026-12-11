@@ -7,11 +7,13 @@ Record every decision that affects more than one person here, with the date.
 | 2026-12-08 | React + Vite, JavaScript (`.js` / `.jsx`) | Simple setup, runs fully in the browser |
 | 2026-12-08 | `chess.js` for rules, `react-chessboard` for the board | Nobody re-implements chess rules |
 | 2026-12-08 | Vitest for tests, npm as package manager | Works with Vite out of the box |
+| 2026-12-10 | Evaluation for v1: material only (pawn 1, knight 3, bishop 3, rook 5, queen 9), checkmate ±1000, every draw 0 | Matches the evaluator both bots' tests were written against, and the spec asks for a simple first version. Centre and mobility bonuses are left as an optional improvement (see `ALGORITHM_COMPARISON.md` for why they would help). |
+| 2026-12-10 | Default DFS depth: **2** plies (the UI offers 1 to 4) | A full depth-2 search costs 400 to 1,400 leaves and finishes in under 250 ms on our test positions. Depth 3 costs 9,000 to 52,000 leaves and 1 to 10 s, so it often hits the time limit and only searches the first few root moves. Measurements are in `ALGORITHM_COMPARISON.md`. |
+| 2026-12-10 | Bot time limit in the app: **3,000 ms** per move (the UI offers 1, 3, 5 and 10 s) | Long enough that depth 2 is never cut short, short enough that the page is not frozen for long (searches run on the main thread). The bot functions keep their own default of 1,000 ms when called without `timeLimitMs`. |
+| 2026-12-10 | The UI always promotes a pawn to a queen | Saves a promotion dialog; underpromotion is almost never better with a material-only evaluation. |
+| 2026-12-10 | The UI waits 250 ms before starting a bot search | Gives React time to show "Bot is thinking…" before the search blocks the page. |
 
 ## Still to decide
 
-- Default DFS depth
-- Bot calculation time limit
-- Evaluation features beyond material
-- Teacher approval of the Greedy and DFS definitions
-- Who prepares the final report and presentation
+- **Teacher approval of the Greedy and DFS definitions** (pending: someone needs to ask the teacher; see spec section 1).
+- **Who prepares the final report and presentation** (pending: team decision).

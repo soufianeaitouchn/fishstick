@@ -10,7 +10,25 @@ export const MATE_SCORE = 1000;
  * @returns {number}
  */
 export function evaluatePosition(chess, perspectiveColor) {
-  // TODO (team decision): material balance, checkmate = ±MATE_SCORE,
-  // stalemate/draw = 0, optional center control and mobility bonuses.
-  throw new Error("evaluatePosition is not implemented yet");
+  // Terminal positions first. In checkmate the side to move is the side that is mated.
+  if (chess.isCheckmate()) {
+    return chess.turn() === perspectiveColor ? -MATE_SCORE : MATE_SCORE;
+  }
+  // Stalemate, insufficient material, threefold repetition, 50-move rule.
+  if (chess.isDraw()) {
+    return 0;
+  }
+
+  // Material balance: own pieces count positive, opponent pieces negative.
+  // TODO (team decision): optional center control and mobility bonuses.
+  let score = 0;
+  for (const row of chess.board()) {
+    for (const square of row) {
+      if (square) {
+        const value = PIECE_VALUES[square.type];
+        score += square.color === perspectiveColor ? value : -value;
+      }
+    }
+  }
+  return score;
 }

@@ -28,7 +28,16 @@ npm install
 npm run dev       # start the app at http://localhost:5173
 npm test          # run the tests
 npm run build     # production build
+npm run compare   # benchmark both bots and play bot-vs-bot games (takes a few minutes)
 ```
+
+## How to play
+
+1. Under **New game**, pick the mode: **Human vs Bot** or **Human vs Human**.
+2. For Human vs Bot, pick the bot (Greedy or DFS), the DFS depth (default 2), the time limit per bot move (default 3 s) and your colour, then press **Start game**. Settings apply when a new game starts.
+3. Drag a piece to move it. Illegal moves snap back. Pawns always promote to a queen.
+4. The **Game** panel shows whose turn it is, check, checkmate, stalemate and draws. **Restart** starts over with the same settings, and **Undo** takes back your last move (and the bot's reply).
+5. The **Bot analysis** panel shows the bot's last move: algorithm, move, score, positions evaluated, time and depth reached. It warns you when the search stopped at the time limit.
 
 ## Structure
 
@@ -67,4 +76,5 @@ getBotMove("greedy" | "dfs", { fen, depth, timeLimitMs })
 
 - Greedy looks one move ahead and can miss the opponent's immediate threat.
 - DFS searches deeper but assumes nothing about the opponent's best reply.
-- Searches run on the main thread, so the page may pause while a bot thinks.
+- Searches run on the main thread, so the page may pause while a bot thinks. DFS depth 3 or more can take several seconds.
+- The evaluation counts material only, so quiet moves tie and the bots often shuffle pieces. Measurements and examples are in [docs/ALGORITHM_COMPARISON.md](docs/ALGORITHM_COMPARISON.md).
