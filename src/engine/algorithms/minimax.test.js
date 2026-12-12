@@ -5,7 +5,8 @@ import { createGame, START_FEN } from "../chessGame";
 import { MATE_SCORE } from "../evaluation";
 import { getBotMove } from "../index";
 
-// Uses the real shared evaluatePosition (material, mate = ±1000, draw = 0).
+// Uses the real shared evaluatePosition (material + piece-square tables,
+// mate = ±1000, draw = 0), so scores are close to, not exactly, the material count.
 
 const isLegal = (fen, move) =>
   createGame(fen)
@@ -16,7 +17,8 @@ describe("findMinimaxMove: basics", () => {
   it("returns a legal move in the shared format from the start position", () => {
     const result = findMinimaxMove({ fen: START_FEN, depth: 2 });
     expect(isLegal(START_FEN, result.move)).toBe(true);
-    expect(result).toMatchObject({ algorithm: "minimax", depthReached: 2, score: 0 });
+    expect(result).toMatchObject({ algorithm: "minimax", depthReached: 2 });
+    expect(Math.abs(result.score)).toBeLessThan(1); // the start position is balanced
     expect(result.positionsEvaluated).toBeGreaterThan(0);
     expect(result.elapsedMs).toBeGreaterThanOrEqual(0);
     expect(Object.keys(result.move).sort()).toEqual(["from", "to"]);
@@ -56,7 +58,7 @@ describe("findMinimaxMove: models the opponent", () => {
 
     const result = findMinimaxMove({ fen, depth: 2 });
     expect(result.move).not.toEqual({ from: "d1", to: "d5" });
-    expect(result.score).toBe(7); // material stays 9 - 2
+    expect(result.score).toBeCloseTo(7, 0); // material stays 9 - 2
   });
 
   it("sees the recapture even at depth 1, thanks to quiescence search", () => {
@@ -69,14 +71,14 @@ describe("findMinimaxMove: models the opponent", () => {
     const fen = "4k3/8/8/3r4/8/8/8/3QK3 w - - 0 1";
     const result = findMinimaxMove({ fen, depth: 2 });
     expect(result.move).toEqual({ from: "d1", to: "d5" });
-    expect(result.score).toBe(9);
+    expect(result.score).toBeCloseTo(9, 0);
   });
 
   it("scores from the side to move (black to move)", () => {
     const fen = "3qk3/8/8/3R4/8/8/8/4K3 b - - 0 1";
     const result = findMinimaxMove({ fen, depth: 2 });
     expect(result.move).toEqual({ from: "d8", to: "d5" });
-    expect(result.score).toBe(9);
+    expect(result.score).toBeCloseTo(9, 0);
   });
 
   it("finds mate in 1", () => {
@@ -115,6 +117,12 @@ describe("findMinimaxMove: models the opponent", () => {
     // After White's move, Black must not have a mate in 1.
     const blackMates = game.moves().some((san) => san.includes("#"));
     expect(blackMates).toBe(false);
+  });
+
+  it("opens with a central pawn or a developing knight", () => {
+    const result = findMinimaxMove({ fen: START_FEN, depth: 3, timeLimitMs: 0 });
+    const san = createGame().move(result.move).san;
+    expect(["e4", "d4", "Nf3", "Nc3", "c4", "e3", "d3"]).toContain(san);
   });
 
   it("includes promotion when the best move promotes", () => {

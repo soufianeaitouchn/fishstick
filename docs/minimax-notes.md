@@ -68,7 +68,7 @@ A mate found after *n* plies scores `1000 − n` (or `−1000 + n` when the bot 
 
 ## Measurements
 
-No time limit, same machine, shared material-only evaluation:
+No time limit, same machine. First with the v1 evaluation (material only):
 
 | Position | Algorithm | Depth | Positions evaluated | Time (ms) | Move |
 |---|---|---:|---:|---:|---|
@@ -86,11 +86,36 @@ No time limit, same machine, shared material-only evaluation:
 
 Positions evaluated include the quiescence positions. In the middlegame, DFS plays Qxf6 because it hopes Black won't recapture; Minimax sees the recapture and plays Bxa6 instead.
 
+Then with the v2 evaluation (material + piece-square tables):
+
+| Position | Algorithm | Depth | Positions evaluated | Time (ms) | Move |
+|---|---|---:|---:|---:|---|
+| Start | Greedy | 1 | 20 | 11 | Nc3 |
+| Start | DFS | 2 | 400 | 90 | Nc3 |
+| Start | Minimax | 3 | 612 | 174 | Nc3 |
+| Italian, Black to move | Greedy | 1 | 31 | 10 | Nf6 |
+| Italian, Black to move | DFS | 2 | 1,016 | 234 | Nf6 |
+| Italian, Black to move | Minimax | 3 | 6,731 | 2,565 | Nf6 |
+| Middlegame (Kiwipete) | Greedy | 1 | 48 | 30 | Qxf6 |
+| Middlegame (Kiwipete) | DFS | 2 | 2,039 | 625 | Qxf6 |
+| Middlegame (Kiwipete) | Minimax | 3 | 5,490 | 2,479 | Bxa6 |
+
+The positional tables fix the quiet moves for all three bots (Nc3, Nf6 instead of a3, Rb8). Only Minimax also gets the tactics right: Greedy and DFS still play Qxf6 and lose the queen.
+
+Minimax at depth 3 against itself (about 1.5 s per move):
+
+```text
+1. Nc3 Nc6 2. Nf3 Nf6 3. d4 d5 4. e3 e6 5. Bb5 Bd7 6. O-O Bd6 7. Bxc6 Bxc6
+8. Ne5 O-O 9. Nxc6 bxc6 10. Qf3 Qe7 11. e4 e5 12. exd5 exd4
+```
+
+Both sides develop, castle and trade sensibly.
+
 ## Limitations
 
-- **Only as good as the evaluation.** With material-only scoring, all quiet moves score 0 and the bot plays the first one in chess.js order (a3, Rb8...). It no longer gives away material, but it does not know what a good position looks like. Piece-square tables and mobility in the shared `evaluatePosition` would fix most of this, for all three bots.
+- **Only as good as the evaluation.** The piece-square tables give it basic opening sense, but it still knows nothing about pawn structure, mobility, king attacks or long-term plans. It plays like a careful beginner, not like Stockfish.
 - **Slow move generation.** chess.js is written for correctness, not speed, so depth 4 takes seconds in the middlegame. Depth 3 is a good default.
-- **Quiescence stands pat even in check.** Simple, but it can misjudge some check sequences at the end of a line.
+- **Quiescence follows captures only** (not quiet promotions, which made the bot delay promoting), **and stands pat even in check.** Simple, but it can misjudge some check sequences at the end of a line.
 - **Runs on the main thread.** The page is frozen while the bot thinks, up to the time limit.
 
 ## Testing
