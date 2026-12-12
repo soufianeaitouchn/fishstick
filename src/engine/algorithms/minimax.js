@@ -77,28 +77,49 @@ export function findMinimaxMove({ fen, depth = 3, timeLimitMs = 1000 }) {
   }
 
   /**
-   * Captures only, from the depth limit onward. "Stand pat": the side to move
-   * may also stop capturing, so the static score is a lower (or upper) bound.
+   * Quiescence search, from the depth limit onward, until the position is quiet:
+   * - captures are followed (up to QUIESCENCE_MAX_PLIES plies);
+   * - on its first ply it also tries checks, so a mate in one just past the
+   *   horizon is not missed;
+   * - a side in check must answer it: it tries every legal move and cannot
+   *   "stand pat" (stop and keep the static score).
+   * Otherwise the side to move may stand pat, so the static score is a lower
+   * (or upper) bound.
    */
   function quiescence(ply, qPly, alpha, beta) {
     checkTime();
-    const standPat = evaluate(ply);
     const maximizing = game.turn() === botColor;
+    const allMoves = game.moves();
+    const inCheck = game.inCheck();
 
-    if (maximizing) {
-      if (standPat >= beta) return standPat;
-      alpha = Math.max(alpha, standPat);
+    // Checkmate, stalemate or draw: score it, nothing to search.
+    if (allMoves.length === 0 || isDrawWithMovesLeft()) {
+      return evaluate(ply);
+    }
+
+    let best;
+    let candidates;
+    if (inCheck) {
+      // Must answer the check: no stand pat, every legal move (there are few).
+      best = maximizing ? -Infinity : Infinity;
+      candidates = allMoves;
     } else {
-      if (standPat <= alpha) return standPat;
-      beta = Math.min(beta, standPat);
-    }
-    if (qPly >= QUIESCENCE_MAX_PLIES || Math.abs(standPat) >= MATE_SCORE - 100) {
-      return standPat;
+      const standPat = evaluate(ply);
+      if (maximizing) {
+        if (standPat >= beta) return standPat;
+        alpha = Math.max(alpha, standPat);
+      } else {
+        if (standPat <= alpha) return standPat;
+        beta = Math.min(beta, standPat);
+      }
+      if (qPly >= QUIESCENCE_MAX_PLIES) {
+        return standPat;
+      }
+      best = standPat;
+      candidates = allMoves.filter((san) => isCapture(san) || (qPly === 0 && isCheck(san)));
     }
 
-    const captures = orderMoves(game, game.moves().filter(isCapture));
-    let best = standPat;
-    for (const san of captures) {
+    for (const san of orderMoves(game, candidates)) {
       game.move(san);
       const score = quiescence(ply + 1, qPly + 1, alpha, beta);
       game.undo();
@@ -204,6 +225,10 @@ function adjustMateScore(score, ply) {
 // bot "promote later" in its head and wander with the king instead of promoting now.
 function isCapture(san) {
   return san.includes("x");
+}
+
+function isCheck(san) {
+  return san.includes("+") || san.includes("#");
 }
 
 const pieceValue = (type) => PIECE_VALUES[type] ?? 0;

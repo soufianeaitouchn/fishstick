@@ -56,7 +56,13 @@ Alpha-beta prunes most when good moves are searched first, so moves are tried in
 
 When the depth limit is reached in the middle of an exchange, a plain search scores the position as if it were quiet. That is the **horizon effect**: QxP looks good at the last ply even though PxQ comes next.
 
-So at the depth limit the bot keeps searching **captures only** (up to 4 more plies), until the position is quiet. Each side may also stop capturing ("stand pat") if that is better for it. Thanks to this, Minimax rejects the defended pawn even at depth 1.
+So at the depth limit the bot keeps searching until the position is quiet:
+
+- **captures** are followed for up to 4 more plies;
+- on the **first** extra ply, **checks** are tried too, so a mate in one just past the horizon is not missed;
+- a side **in check** must answer it: it tries every legal move and cannot stop there.
+
+Otherwise each side may stop capturing ("stand pat") if that is better for it. Thanks to this, Minimax rejects the defended pawn even at depth 1, and sees a back-rank mate threat even at depth 1.
 
 ### 5. Iterative deepening and the time limit
 
@@ -115,7 +121,7 @@ Both sides develop, castle and trade sensibly.
 
 - **Only as good as the evaluation.** The piece-square tables give it basic opening sense, but it still knows nothing about pawn structure, mobility, king attacks or long-term plans. It plays like a careful beginner, not like Stockfish.
 - **Slow move generation.** chess.js is written for correctness, not speed, so depth 4 takes seconds in the middlegame. Depth 3 is a good default.
-- **Quiescence follows captures only** (not quiet promotions, which made the bot delay promoting), **and stands pat even in check.** Simple, but it can misjudge some check sequences at the end of a line.
+- **Quiescence is limited:** captures (4 plies), plus checks on its first ply only. Quiet promotions are not followed there (that made the bot delay promoting). Deeper quiet threats still need more depth. Simple, but it can misjudge some check sequences at the end of a line.
 - **Runs on the main thread.** The page is frozen while the bot thinks, up to the time limit.
 
 ## Testing
@@ -130,3 +136,4 @@ Both sides develop, castle and trade sensibly.
 - stopping a mate threat instead of ignoring it
 - checkmate and stalemate at the root (`move: null`), not modifying the live game
 - the time limit returning the last finished depth with a legal move
+- a back-rank mate threat from a real game (Rd8 threatening Rd1#), seen at depths 1, 2 and 3

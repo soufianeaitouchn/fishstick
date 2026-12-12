@@ -119,6 +119,24 @@ describe("findMinimaxMove: models the opponent", () => {
     expect(blackMates).toBe(false);
   });
 
+  it("sees a back-rank mate threat at every depth, even depth 1", () => {
+    // Found in a real game: Black's Rd8 threatens Rd1#, and at depth 1 the bot
+    // played Ra7-b7 because quiescence only followed captures. It now also
+    // tries checks on its first ply.
+    for (const fen of [
+      "3r2k1/R4pp1/8/2p3p1/8/8/PPP2PPP/6K1 w - - 0 1",
+      "3r2k1/Rp3pp1/8/2p3p1/8/8/PPP2PPP/6K1 w - - 0 1", // same, with a pawn to grab on b7
+    ]) {
+      for (const depth of [1, 2, 3]) {
+        const result = findMinimaxMove({ fen, depth, timeLimitMs: 0 });
+        const game = createGame(fen);
+        game.move(result.move);
+        const blackMates = game.moves().some((san) => san.includes("#"));
+        expect(blackMates, `depth ${depth}, ${fen}`).toBe(false);
+      }
+    }
+  });
+
   it("opens with a central pawn or a developing knight", () => {
     const result = findMinimaxMove({ fen: START_FEN, depth: 3, timeLimitMs: 0 });
     const san = createGame().move(result.move).san;
