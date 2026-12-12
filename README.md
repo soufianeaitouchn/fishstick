@@ -1,20 +1,21 @@
 # Fishstick
 
-A browser chess app with two educational search bots:
+A browser chess app with three search bots:
 
 - **Greedy Best-First Search**: picks the move with the best immediate score (one ply).
 - **Depth-Limited DFS**: explores move sequences up to a set depth and plays toward the best-scoring line.
+- **Minimax + alpha-beta**: searches like DFS but assumes the opponent always plays its best reply, with pruning, quiescence search and iterative deepening.
 
 Play Human vs Human, or Human vs Bot with the algorithm of your choice, and compare how each bot searches in the analysis panel.
 
-Neither bot models the opponent's best reply the way Minimax does, so they are learning tools, not strong engines.
+Greedy and DFS don't model the opponent's best reply; Minimax does. Comparing them shows why that matters. All three share one simple material-only evaluation, so none of them is a strong engine.
 
 ## Team
 
 | Member | Part | Files |
 |---|---|---|
 | Nez | Greedy Best-First Search | `src/engine/algorithms/greedy.js` |
-| Sufian | Depth-Limited DFS | `src/engine/algorithms/dfs.js` |
+| Sufian | Depth-Limited DFS, Minimax | `src/engine/algorithms/dfs.js`, `src/engine/algorithms/minimax.js` |
 | Abdelouafi | React interface | `src/components/`, `src/App.jsx`, `src/hooks/` |
 
 The full spec and task briefs are in [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md).

@@ -12,8 +12,9 @@ Record every decision that affects more than one person here, with the date.
 | 2026-12-10 | Bot time limit in the app: **3,000 ms** per move (the UI offers 1, 3, 5 and 10 s) | Long enough that depth 2 is never cut short, short enough that the page is not frozen for long (searches run on the main thread). The bot functions keep their own default of 1,000 ms when called without `timeLimitMs`. |
 | 2026-12-10 | The UI always promotes a pawn to a queen | Saves a promotion dialog; underpromotion is almost never better with a material-only evaluation. |
 | 2026-12-10 | The UI waits 250 ms before starting a bot search | Gives React time to show "Bot is thinking…" before the search blocks the page. |
+| 2026-12-12 | Minimax + alpha-beta added as a **third** bot (`minimax`), next to Greedy and DFS | Shows the effect of modelling the opponent. Greedy and DFS are unchanged, so their comparison still holds. Uses the same evaluation, result shape and UI depth setting. See `docs/minimax-notes.md`. |
 
 ## Still to decide
 
-- **Teacher approval of the Greedy and DFS definitions** (pending: someone needs to ask the teacher; see spec section 1).
+- **Teacher approval of the Greedy and DFS definitions, and of adding Minimax** (pending: someone needs to ask the teacher; see spec section 1).
 - **Who prepares the final report and presentation** (pending: team decision).

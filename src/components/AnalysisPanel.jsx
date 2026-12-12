@@ -3,7 +3,11 @@
 // bot's last move, plus totals for the game.
 import { formatMetrics } from "../utils/formatMetrics";
 
-const ALGORITHM_NAMES = { greedy: "Greedy Best-First", dfs: "Depth-Limited DFS" };
+const ALGORITHM_NAMES = {
+  greedy: "Greedy Best-First",
+  dfs: "Depth-Limited DFS",
+  minimax: "Minimax + alpha-beta",
+};
 
 export default function AnalysisPanel({ result, results, timeLimitMs, isBotGame }) {
   if (!isBotGame) {
