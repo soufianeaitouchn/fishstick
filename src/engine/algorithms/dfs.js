@@ -57,38 +57,64 @@ export function findDfsMove({ fen, depth = 2, timeLimitMs = 1000 }) {
   const timeIsUp = () =>
     timeLimitMs > 0 && positionsEvaluated > 0 && now() - start >= timeLimitMs;
 
+  function scoreLeaf(ply, firstMove) {
+    const score = evaluatePosition(game, botColor);
+    positionsEvaluated += 1;
+    if (ply > depthReached) {
+      depthReached = ply;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestFirstMove = firstMove;
+    }
+  }
+
+  // Draws that still have legal moves. Checkmate and stalemate are detected
+  // from the move list (no legal moves), so moves are generated once per node.
+  const isDrawWithMovesLeft = () =>
+    game.isDrawByFiftyMoves() || game.isInsufficientMaterial() || game.isThreefoldRepetition();
+
   /**
-   * @param {number} ply        plies played from the root so far
-   * @param {object} firstMove  the root move this line started with (null at the root)
+   * @param {number} ply        plies played from the root so far (always >= 1 here)
+   * @param {object} firstMove  the root move this line started with
    */
   function explore(ply, firstMove) {
-    // Leaf: depth limit reached, or the game ended inside the search.
-    // The root is never a leaf: it has legal moves, so the bot must pick one.
-    if (ply === maxDepth || (ply > 0 && game.isGameOver())) {
-      const score = evaluatePosition(game, botColor);
-      positionsEvaluated += 1;
-      if (ply > depthReached) {
-        depthReached = ply;
-      }
-      if (score > bestScore) {
-        bestScore = score;
-        bestFirstMove = firstMove;
-      }
+    // Leaf: depth limit reached.
+    if (ply === maxDepth) {
+      scoreLeaf(ply, firstMove);
       return;
     }
 
-    for (const move of game.moves({ verbose: true })) {
+    // SAN strings are much cheaper to generate in chess.js than verbose move objects.
+    const moves = game.moves();
+
+    // Leaf: the game ended inside the search (checkmate, stalemate or draw).
+    if (moves.length === 0 || isDrawWithMovesLeft()) {
+      scoreLeaf(ply, firstMove);
+      return;
+    }
+
+    for (const san of moves) {
       if (stopped || timeIsUp()) {
         stopped = true;
         return;
       }
-      game.move({ from: move.from, to: move.to, promotion: move.promotion });
-      explore(ply + 1, firstMove ?? move);
+      game.move(san);
+      explore(ply + 1, firstMove);
       game.undo();
     }
   }
 
-  explore(0, null);
+  // The root is never a leaf: it has legal moves, so the bot must pick one.
+  // Root moves are verbose because the result needs from / to / promotion.
+  for (const move of game.moves({ verbose: true })) {
+    if (stopped || timeIsUp()) {
+      break;
+    }
+    game.move(move.san);
+    explore(1, move);
+    game.undo();
+  }
 
   return {
     move: toMoveObject(bestFirstMove),

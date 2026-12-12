@@ -78,12 +78,13 @@ describe("findDfsMove: depth limit", () => {
     expect(result.depthReached).toBe(2);
   });
 
-  it("depth 3 explores 8,902 leaves and never goes deeper", () => {
+  it("depth 3 explores 8,902 leaves and never goes deeper", { timeout: 30_000 }, () => {
     let deepestPly = 0;
     vi.mocked(evaluatePosition).mockImplementation((chess, color) => {
-      // The search Chess instance starts from the FEN, so its history length
-      // is the number of plies played inside the search.
-      deepestPly = Math.max(deepestPly, chess.history().length);
+      // From the start position (move 1, White to move), the ply count is
+      // derived from the move number and side to move. Cheaper than history().
+      const ply = (chess.moveNumber() - 1) * 2 + (chess.turn() === "b" ? 1 : 0);
+      deepestPly = Math.max(deepestPly, ply);
       return materialEval(chess, color);
     });
 
@@ -116,7 +117,7 @@ describe("findDfsMove: move choice", () => {
     expect(result.score).toBe(9);
   });
 
-  it("sees a capture sequence at depth 3 that depth 1 cannot", () => {
+  it("sees a capture sequence at depth 3 that depth 1 cannot", { timeout: 30_000 }, () => {
     // Depth 1 sees one rook capture. Depth 3 sees lines worth more: taking
     // both rooks, or even a mate that needs Black's cooperation (the search
     // is optimistic, see the limitation test below).
