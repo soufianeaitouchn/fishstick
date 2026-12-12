@@ -96,7 +96,7 @@ export function findMinimaxMove({ fen, depth = 3, timeLimitMs = 1000 }) {
       return standPat;
     }
 
-    const captures = orderMoves(game, game.moves().filter(isCaptureOrPromotion));
+    const captures = orderMoves(game, game.moves().filter(isCapture));
     let best = standPat;
     for (const san of captures) {
       game.move(san);
@@ -200,8 +200,10 @@ function adjustMateScore(score, ply) {
   return score;
 }
 
-function isCaptureOrPromotion(san) {
-  return san.includes("x") || san.includes("=");
+// Quiescence follows captures only. Following quiet promotions there would let the
+// bot "promote later" in its head and wander with the king instead of promoting now.
+function isCapture(san) {
+  return san.includes("x");
 }
 
 const pieceValue = (type) => PIECE_VALUES[type] ?? 0;
