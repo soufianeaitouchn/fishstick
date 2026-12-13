@@ -31,13 +31,17 @@ const TIME_UP = Symbol("time up");
  * - Uses the shared evaluatePosition, from the bot's side (the side to move in `fen`).
  * - Works on its own Chess instance built from `fen`; the live game is never touched.
  * - Ties keep the first move in the search order, so results are repeatable.
+ * - With `trace: true` the result also lists every root move of the last finished
+ *   depth with the line of play the bot expects after it, so the UI can replay the
+ *   search. The search itself is the same either way.
  *
- * @param {{ fen: string, depth?: number, timeLimitMs?: number }} options
+ * @param {{ fen: string, depth?: number, timeLimitMs?: number, trace?: boolean }} options
  * @returns {{ move: {from: string, to: string, promotion?: string} | null,
  *             score: number, positionsEvaluated: number, elapsedMs: number,
- *             depthReached: number, algorithm: "minimax" }}
+ *             depthReached: number, algorithm: "minimax",
+ *             trace?: { depth: number, candidates: object[] } }}
  */
-export function findMinimaxMove({ fen, depth = 3, timeLimitMs = 1000 }) {
+export function findMinimaxMove({ fen, depth = 3, timeLimitMs = 1000, trace = false }) {
   const start = now();
   const game = createGame(fen);
   const botColor = game.turn();
@@ -45,6 +49,16 @@ export function findMinimaxMove({ fen, depth = 3, timeLimitMs = 1000 }) {
 
   let positionsEvaluated = 0;
   let completedDepth = 0;
+
+  // Trace only: expected[ply] is the best line of play found from that ply onward (SAN).
+  const expected = [];
+  const startLine = (ply) => {
+    if (trace) expected[ply] = [];
+  };
+  const keepLine = (ply, san) => {
+    if (trace) expected[ply] = [san, ...expected[ply + 1]];
+  };
+  let candidates = []; // root moves of the last finished depth
 
   const evaluate = (ply) => {
     positionsEvaluated += 1;
@@ -88,6 +102,7 @@ export function findMinimaxMove({ fen, depth = 3, timeLimitMs = 1000 }) {
    */
   function quiescence(ply, qPly, alpha, beta) {
     checkTime();
+    startLine(ply);
     const maximizing = game.turn() === botColor;
     const allMoves = game.moves();
     const inCheck = game.inCheck();
@@ -98,11 +113,11 @@ export function findMinimaxMove({ fen, depth = 3, timeLimitMs = 1000 }) {
     }
 
     let best;
-    let candidates;
+    let toTry;
     if (inCheck) {
       // Must answer the check: no stand pat, every legal move (there are few).
       best = maximizing ? -Infinity : Infinity;
-      candidates = allMoves;
+      toTry = allMoves;
     } else {
       const standPat = evaluate(ply);
       if (maximizing) {
@@ -116,13 +131,14 @@ export function findMinimaxMove({ fen, depth = 3, timeLimitMs = 1000 }) {
         return standPat;
       }
       best = standPat;
-      candidates = allMoves.filter((san) => isCapture(san) || (qPly === 0 && isCheck(san)));
+      toTry = allMoves.filter((san) => isCapture(san) || (qPly === 0 && isCheck(san)));
     }
 
-    for (const san of orderMoves(game, candidates)) {
+    for (const san of orderMoves(game, toTry)) {
       game.move(san);
       const score = quiescence(ply + 1, qPly + 1, alpha, beta);
       game.undo();
+      if (maximizing ? score > best : score < best) keepLine(ply, san);
       if (maximizing) {
         best = Math.max(best, score);
         alpha = Math.max(alpha, score);
@@ -138,6 +154,7 @@ export function findMinimaxMove({ fen, depth = 3, timeLimitMs = 1000 }) {
   /** Plain Minimax with alpha-beta. Scores are always from the bot's side. */
   function minimax(remaining, ply, alpha, beta) {
     checkTime();
+    startLine(ply);
     const moves = game.moves();
 
     // Game over: checkmate, stalemate or draw.
@@ -155,6 +172,7 @@ export function findMinimaxMove({ fen, depth = 3, timeLimitMs = 1000 }) {
       game.move(san);
       const score = minimax(remaining - 1, ply + 1, alpha, beta);
       game.undo();
+      if (maximizing ? score > best : score < best) keepLine(ply, san);
 
       if (maximizing) {
         best = Math.max(best, score);
@@ -178,11 +196,25 @@ export function findMinimaxMove({ fen, depth = 3, timeLimitMs = 1000 }) {
   for (let d = 1; d <= maxDepth; d += 1) {
     let iterationBest = null;
     let iterationScore = -Infinity;
+    const iterationCandidates = [];
     try {
       for (const move of ordered) {
+        const positionsBefore = positionsEvaluated;
         game.move(move.san);
         const score = minimax(d - 1, 1, iterationScore, Infinity);
         game.undo();
+        if (trace) {
+          iterationCandidates.push({
+            ...toMoveObject(move),
+            san: move.san,
+            score,
+            // Alpha-beta stops as soon as a move cannot beat the best one, so for the
+            // others the score is only an upper limit: "at best this much".
+            exact: score > iterationScore,
+            line: [move.san, ...expected[1]],
+            positions: positionsEvaluated - positionsBefore,
+          });
+        }
         if (score > iterationScore) {
           iterationScore = score;
           iterationBest = move;
@@ -196,6 +228,7 @@ export function findMinimaxMove({ fen, depth = 3, timeLimitMs = 1000 }) {
     bestMove = iterationBest;
     bestScore = iterationScore;
     completedDepth = d;
+    candidates = iterationCandidates;
 
     // Search the best move first at the next depth: more cut-offs.
     ordered = [bestMove, ...ordered.filter((m) => m !== bestMove)];
@@ -211,6 +244,7 @@ export function findMinimaxMove({ fen, depth = 3, timeLimitMs = 1000 }) {
     elapsedMs: now() - start,
     depthReached: completedDepth,
     algorithm: "minimax",
+    ...(trace ? { trace: { depth: completedDepth, candidates } } : {}),
   };
 }
 

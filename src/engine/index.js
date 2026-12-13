@@ -12,7 +12,8 @@ const now = () => globalThis.performance?.now() ?? Date.now();
 /**
  * @param {"greedy" | "minimax"} algorithm
  * @param {{ fen: string, depth?: number, timeLimitMs?: number,
- *           useOpeningBook?: boolean, random?: () => number }} options
+ *           trace?: boolean, useOpeningBook?: boolean, random?: () => number }} options
+ *   trace: also return the moves the bot considered (result.trace), for the UI replay.
  *   useOpeningBook: while the position is in the opening book, play a random
  *   book move instead of searching (off by default, so results stay repeatable).
  *   random: random number source for the book, injectable for tests.
