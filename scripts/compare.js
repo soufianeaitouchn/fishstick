@@ -15,8 +15,6 @@ const POSITIONS = [
 
 const CONFIGS = [
   { algorithm: "greedy", depth: 1 },
-  { algorithm: "dfs", depth: 2 },
-  { algorithm: "dfs", depth: 3 },
   { algorithm: "minimax", depth: 2 },
   { algorithm: "minimax", depth: 3 },
 ];
@@ -30,7 +28,7 @@ function san(fen, move) {
 }
 
 function label({ algorithm, depth }) {
-  const names = { greedy: "Greedy", dfs: "DFS", minimax: "Minimax" };
+  const names = { greedy: "Greedy", minimax: "Minimax" };
   return algorithm === "greedy" ? "Greedy" : `${names[algorithm]} d${depth}`;
 }
 
@@ -87,15 +85,12 @@ function playGame(white, black) {
 }
 
 const MATCHES = [
+  // Greedy against Minimax depth 2, both colours.
   [CONFIGS[0], CONFIGS[1]],
   [CONFIGS[1], CONFIGS[0]],
+  // Minimax depth 2 against depth 3, both colours.
   [CONFIGS[1], CONFIGS[2]],
   [CONFIGS[2], CONFIGS[1]],
-  // Minimax depth 2 against the two baselines.
-  [CONFIGS[3], CONFIGS[0]],
-  [CONFIGS[0], CONFIGS[3]],
-  [CONFIGS[3], CONFIGS[1]],
-  [CONFIGS[1], CONFIGS[3]],
 ];
 
 console.log(`\n## Bot vs bot (time limit ${DEFAULT_TIME_LIMIT_MS} ms per move, at most ${MAX_PLIES} plies)\n`);

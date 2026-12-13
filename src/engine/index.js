@@ -1,17 +1,16 @@
 // Common bot interface. The UI only calls getBotMove.
 import { findGreedyMove } from "./algorithms/greedy";
-import { findDfsMove } from "./algorithms/dfs";
 import { findMinimaxMove } from "./algorithms/minimax";
 import { getBookMove } from "./openingBook";
 import { createGame } from "./chessGame";
 import { evaluatePosition } from "./evaluation";
 
-export const ALGORITHMS = ["greedy", "dfs", "minimax"];
+export const ALGORITHMS = ["greedy", "minimax"];
 
 const now = () => globalThis.performance?.now() ?? Date.now();
 
 /**
- * @param {"greedy" | "dfs" | "minimax"} algorithm
+ * @param {"greedy" | "minimax"} algorithm
  * @param {{ fen: string, depth?: number, timeLimitMs?: number,
  *           useOpeningBook?: boolean, random?: () => number }} options
  *   useOpeningBook: while the position is in the opening book, play a random
@@ -32,9 +31,6 @@ export function getBotMove(algorithm, options) {
 
   if (algorithm === "greedy") {
     return findGreedyMove(options);
-  }
-  if (algorithm === "dfs") {
-    return findDfsMove(options);
   }
   return findMinimaxMove(options);
 }

@@ -1,5 +1,7 @@
 # Algorithm comparison
 
+> **Note (2026-12-13):** the Depth-Limited DFS bot has since been removed and replaced by Minimax + alpha-beta, and the evaluation now includes piece-square tables. The results below are the original Greedy vs DFS measurements, kept as a record. Run `npm run compare` for current Greedy vs Minimax numbers.
+
 Same machine, same test positions, same evaluation function (material only, mate ±1000, draw 0).
 
 Measured on 2026-12-10 in a Linux cloud container with Node 22, one run each, using `npm run compare` (`scripts/compare.js`). Times on your own machine will differ, but the position counts and chosen moves will not, because both bots are deterministic.

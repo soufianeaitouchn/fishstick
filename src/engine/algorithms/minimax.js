@@ -1,5 +1,5 @@
 // Minimax bot with alpha-beta pruning. Owner: Sufian.
-// Unlike Greedy and DFS, it models the opponent: it assumes the opponent always
+// Unlike Greedy, it models the opponent: it assumes the opponent always
 // plays the reply that is worst for the bot.
 import { createGame, toMoveObject } from "../chessGame";
 import { evaluatePosition, MATE_SCORE, PIECE_VALUES } from "../evaluation";

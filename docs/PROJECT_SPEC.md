@@ -4,6 +4,8 @@
 > **Status:** Starter template — fill in the TODOs as the team makes decisions.  
 > **Repository:** https://github.com/soufianeaitouchn/fishstick
 
+
+> **Update (2026-12-13):** this is the original spec. Sufian's Depth-Limited DFS bot has since been removed and replaced by a Minimax + alpha-beta bot (`src/engine/algorithms/minimax.js`, `algorithm: "minimax"`). Sections mentioning DFS describe the original plan. See `docs/decisions.md`.
 ---
 
 ## 1. Project overview

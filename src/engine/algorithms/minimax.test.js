@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findMinimaxMove } from "./minimax";
-import { findDfsMove } from "./dfs";
+import { findGreedyMove } from "./greedy";
 import { createGame, START_FEN } from "../chessGame";
 import { MATE_SCORE } from "../evaluation";
 import { getBotMove } from "../index";
@@ -50,11 +50,11 @@ describe("findMinimaxMove: basics", () => {
 });
 
 describe("findMinimaxMove: models the opponent", () => {
-  it("does not grab a defended pawn (DFS does)", () => {
-    // Qxd5 loses the queen to exd5. DFS assumes Black cooperates and plays it;
+  it("does not grab a defended pawn (Greedy does)", () => {
+    // Qxd5 loses the queen to exd5. Greedy only sees the pawn it wins and plays it;
     // Minimax assumes Black recaptures and rejects it.
     const fen = "4k3/8/4p3/3p4/8/8/8/3QK3 w - - 0 1";
-    expect(findDfsMove({ fen, depth: 2 }).move).toEqual({ from: "d1", to: "d5" });
+    expect(findGreedyMove({ fen }).move).toEqual({ from: "d1", to: "d5" });
 
     const result = findMinimaxMove({ fen, depth: 2 });
     expect(result.move).not.toEqual({ from: "d1", to: "d5" });

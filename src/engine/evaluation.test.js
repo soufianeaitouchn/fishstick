@@ -113,18 +113,19 @@ describe("bots with the real evaluation", () => {
     expect(result.score).toBeCloseTo(10, 0); // queen + the extra pawn White already had, plus positional bonus
   });
 
-  it("dfs takes the free queen at depth 1", () => {
-    const result = getBotMove("dfs", { fen, depth: 1, timeLimitMs: 0 });
+  it("minimax takes the free queen", () => {
+    const result = getBotMove("minimax", { fen, depth: 2, timeLimitMs: 0 });
     expect(result.move).toEqual({ from: "e4", to: "d5" });
   });
 
   it("both bots find a mate in one", () => {
     // Back-rank mate: Ra8#.
     const mateFen = "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1";
-    for (const algorithm of ["greedy", "dfs"]) {
+    for (const algorithm of ["greedy", "minimax"]) {
       const result = getBotMove(algorithm, { fen: mateFen, depth: 2, timeLimitMs: 0 });
       expect(result.move).toEqual({ from: "a1", to: "a8" });
-      expect(result.score).toBe(MATE_SCORE);
+      // Minimax scores mates by distance: mate in 1 ply = MATE_SCORE - 1.
+      expect(result.score).toBeGreaterThanOrEqual(MATE_SCORE - 1);
     }
   });
 });

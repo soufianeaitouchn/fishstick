@@ -8,8 +8,8 @@ import { getGameStatus } from "../utils/gameStatus";
 // Defaults recorded in docs/decisions.md.
 export const DEFAULT_SETTINGS = {
   mode: "bot", // "bot" = Human vs Bot, "human" = Human vs Human
-  algorithm: "greedy", // "greedy" | "dfs" | "minimax"
-  depth: 2, // search depth in plies for DFS and Minimax; Greedy ignores it
+  algorithm: "greedy", // "greedy" | "minimax"
+  depth: 2, // Minimax search depth in plies; Greedy ignores it
   timeLimitMs: 3000, // safety limit for one bot move
   humanColor: "w", // side the human plays in Human vs Bot
   openingBook: true, // bot plays random book openings, so games differ

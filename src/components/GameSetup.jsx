@@ -5,10 +5,9 @@ import { ALGORITHMS } from "../engine/index";
 
 const ALGORITHM_LABELS = {
   greedy: "Greedy Best-First (1 ply)",
-  dfs: "Depth-Limited DFS",
   minimax: "Minimax + alpha-beta",
 };
-const USES_DEPTH = ["dfs", "minimax"];
+const USES_DEPTH = ["minimax"];
 const DEPTHS = [1, 2, 3, 4];
 const TIME_LIMITS = [1000, 3000, 5000, 10000];
 

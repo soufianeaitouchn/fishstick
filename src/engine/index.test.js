@@ -4,7 +4,7 @@ import { createGame, START_FEN, toMoveObject } from "./chessGame";
 
 describe("engine setup", () => {
   it("lists all algorithms", () => {
-    expect(ALGORITHMS).toEqual(["greedy", "dfs", "minimax"]);
+    expect(ALGORITHMS).toEqual(["greedy", "minimax"]);
   });
 
   it("rejects an unknown algorithm", () => {

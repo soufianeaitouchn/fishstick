@@ -2,7 +2,7 @@
 // Game status (turn, check, checkmate, stalemate, draw) plus new-game and undo buttons.
 import { colorName } from "../utils/gameStatus";
 
-const ALGORITHM_NAMES = { greedy: "Greedy", dfs: "DFS", minimax: "Minimax" };
+const ALGORITHM_NAMES = { greedy: "Greedy", minimax: "Minimax" };
 
 export default function GameControls({ status, settings, isBotTurn, onNewGame, onUndo, canUndo }) {
   const opponent =

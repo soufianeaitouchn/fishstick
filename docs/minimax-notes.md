@@ -2,9 +2,9 @@
 
 **Owner:** Sufian · **Code:** `src/engine/algorithms/minimax.js` · **Tests:** `src/engine/algorithms/minimax.test.js`
 
-A third bot, added next to Greedy and DFS. Greedy and DFS stay unchanged as the baselines; Minimax shows what changes when the bot **models the opponent**.
+Sufian's bot. It replaced the original Depth-Limited DFS bot (removed on 2026-12-13), which searched several moves ahead but kept the single best leaf, so it assumed the opponent would cooperate. Minimax shows what changes when the bot **models the opponent**. DFS results below are kept for comparison.
 
-> **Status:** the project spec (section 1) says to confirm with the teacher before adding an opponent-aware algorithm. Minimax is a separate bot, so the Greedy vs DFS comparison is unaffected either way.
+> **Status:** the project spec (section 1) says to confirm with the teacher before switching to an opponent-aware algorithm. Replacing DFS changes the original assignment, so the team and teacher should confirm.
 
 ## How it works
 
@@ -32,7 +32,7 @@ So a line only scores well if it is good **whatever the opponent does**. This is
    min = -1             min = +7      → bot plays Kd2 (+7), not Qxd5
 ```
 
-DFS on the same tree would see the +8 leaf and play Qxd5, losing the queen. The test "does not grab a defended pawn (DFS does)" checks exactly this position.
+The old DFS bot would see the +8 leaf and play Qxd5, losing the queen; Greedy plays it too, because it only sees the pawn. The test "does not grab a defended pawn (Greedy does)" checks exactly this position.
 
 ### 2. Alpha-beta pruning
 
@@ -106,7 +106,7 @@ Then with the v2 evaluation (material + piece-square tables):
 | Middlegame (Kiwipete) | DFS | 2 | 2,039 | 625 | Qxf6 |
 | Middlegame (Kiwipete) | Minimax | 3 | 5,490 | 2,479 | Bxa6 |
 
-The positional tables fix the quiet moves for all three bots (Nc3, Nf6 instead of a3, Rb8). Only Minimax also gets the tactics right: Greedy and DFS still play Qxf6 and lose the queen.
+The positional tables fix the quiet moves for all the bots (Nc3, Nf6 instead of a3, Rb8). Only Minimax also gets the tactics right: Greedy and DFS still play Qxf6 and lose the queen.
 
 Minimax at depth 3 against itself (about 1.5 s per move):
 
@@ -130,7 +130,7 @@ Both sides develop, castle and trade sensibly.
 
 - the shared result shape, repeatability, depth below 1, the dispatcher
 - alpha-beta scoring fewer than the 400 positions of a full depth-2 search
-- rejecting a defended pawn that DFS grabs, at depth 2 and, thanks to quiescence, at depth 1
+- rejecting a defended pawn that Greedy grabs, at depth 2 and, thanks to quiescence, at depth 1
 - taking a free piece as White and as Black, promotion
 - mate in 1, and a forced mate in 2 checked against every Black defence
 - stopping a mate threat instead of ignoring it

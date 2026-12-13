@@ -5,7 +5,6 @@ import { formatMetrics } from "../utils/formatMetrics";
 
 const ALGORITHM_NAMES = {
   greedy: "Greedy Best-First",
-  dfs: "Depth-Limited DFS",
   minimax: "Minimax + alpha-beta",
 };
 

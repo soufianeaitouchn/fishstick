@@ -92,7 +92,7 @@ describe("getBotMove with the opening book", () => {
   });
 
   it("works for every algorithm", () => {
-    for (const algorithm of ["greedy", "dfs", "minimax"]) {
+    for (const algorithm of ["greedy", "minimax"]) {
       const result = getBotMove(algorithm, { fen: START_FEN, useOpeningBook: true, random: () => 0 });
       expect(result.fromBook).toBe(true);
       expect(result.algorithm).toBe(algorithm);
