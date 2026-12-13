@@ -1,66 +1,64 @@
 // Owner: Abdelouafi.
-// Algorithm, selected move, positions evaluated, elapsed time and depth reached for the
-// bot's last move, plus totals for the game.
-import { formatMetrics } from "../utils/formatMetrics";
+// The cost of each bot's search: its last move, and the average over the game.
+import { formatMetrics, formatTime } from "../utils/formatMetrics";
+import { getPlayer } from "../utils/players";
 
-const ALGORITHM_NAMES = {
-  greedy: "Greedy Best-First",
-  minimax: "Minimax + alpha-beta",
-};
+export default function AnalysisPanel({ settings, botResults }) {
+  const columns = ["w", "b"]
+    .map((color) => ({ color, player: getPlayer(settings, color) }))
+    .filter(({ player }) => player.type === "bot")
+    .map(({ color, player }) => {
+      const results = botResults.filter((result) => result.color === color);
+      const searched = results.filter((result) => !result.fromBook);
+      const last = results.at(-1);
+      return {
+        key: color,
+        name: player.name,
+        last,
+        metrics: formatMetrics(last),
+        average: searched.length
+          ? formatTime(searched.reduce((sum, result) => sum + result.elapsedMs, 0) / searched.length)
+          : null,
+        cutShort: Boolean(last) && settings.timeLimitMs > 0 && last.elapsedMs >= settings.timeLimitMs,
+      };
+    });
 
-export default function AnalysisPanel({ result, results, timeLimitMs, isBotGame }) {
-  if (!isBotGame) {
-    return (
-      <section className="panel">
-        <h2>Bot analysis</h2>
-        <p className="muted">Start a Human vs Bot game to see how the bot searches.</p>
-      </section>
-    );
-  }
-
-  const metrics = formatMetrics(result);
-  if (!metrics) {
-    return (
-      <section className="panel">
-        <h2>Bot analysis</h2>
-        <p className="muted">The bot hasn't moved yet.</p>
-      </section>
-    );
-  }
-
-  const hitTimeLimit = timeLimitMs > 0 && result.elapsedMs >= timeLimitMs;
-  const totalPositions = results.reduce((sum, r) => sum + r.positionsEvaluated, 0);
-  const totalMs = results.reduce((sum, r) => sum + r.elapsedMs, 0);
+  const rows = [
+    ["Last move", (c) => c.last?.san],
+    ["Its score for that", (c) => c.metrics?.score],
+    ["Positions checked", (c) => (c.last?.fromBook ? "from book" : c.metrics?.positionsEvaluated)],
+    ["Depth reached", (c) => (c.last?.fromBook ? "from book" : c.metrics?.depth)],
+    ["Search time", (c) => c.metrics?.elapsed],
+    ["Average time", (c) => c.average],
+  ];
 
   return (
-    <section className="panel">
-      <h2>Bot analysis</h2>
-      <dl className="metrics">
-        <dt>Algorithm</dt>
-        <dd>{ALGORITHM_NAMES[metrics.algorithm] ?? metrics.algorithm}</dd>
-        <dt>Selected move</dt>
-        <dd>
-          {result.san} <span className="muted">({metrics.move})</span>
-        </dd>
-        <dt>Score</dt>
-        <dd>{metrics.score}</dd>
-        <dt>Positions evaluated</dt>
-        <dd>{metrics.positionsEvaluated}</dd>
-        <dt>Time</dt>
-        <dd>{metrics.elapsed}</dd>
-        <dt>Depth reached</dt>
-        <dd>{metrics.depth}</dd>
-      </dl>
-      {result.fromBook && (
-        <p className="muted">Opening book move: picked at random from known openings, no search.</p>
+    <section className="analysis">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Search</th>
+            {columns.map((c) => (
+              <th scope="col" key={c.key}>
+                {c.name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([label, read]) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              {columns.map((c) => (
+                <td key={c.key}>{read(c) ?? "–"}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {columns.some((c) => c.cutShort) && (
+        <p className="note">The last search hit the time limit, so it used the deepest level it finished.</p>
       )}
-      {hitTimeLimit && (
-        <p className="warning">Stopped at the time limit, so not every line was searched.</p>
-      )}
-      <p className="muted">
-        This game: {results.length} bot moves, {totalPositions.toLocaleString()} positions,{" "}
-        {(totalMs / 1000).toFixed(1)} s in total.
-      </p>
     </section>
   );
 }

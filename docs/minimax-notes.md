@@ -122,7 +122,7 @@ Both sides develop, castle and trade sensibly.
 - **Only as good as the evaluation.** The piece-square tables give it basic opening sense, but it still knows nothing about pawn structure, mobility, king attacks or long-term plans. It plays like a careful beginner, not like Stockfish.
 - **Slow move generation.** chess.js is written for correctness, not speed, so depth 4 takes seconds in the middlegame. Depth 3 is a good default.
 - **Quiescence is limited:** captures (4 plies), plus checks on its first ply only. Quiet promotions are not followed there (that made the bot delay promoting). Deeper quiet threats still need more depth. Simple, but it can misjudge some check sequences at the end of a line.
-- **Runs on the main thread.** The page is frozen while the bot thinks, up to the time limit.
+- **Can take the full time limit.** In the app it runs in a Web Worker, so the page stays responsive while the bot thinks.
 
 ## Testing
 

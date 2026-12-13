@@ -1,26 +1,39 @@
 // Owner: Abdelouafi. Holds the live game state for the UI.
-// The live Chess instance lives here; bots only ever receive its FEN through getBotMove.
+// The live Chess instance lives here; bots only ever receive its FEN through requestBotMove.
+//
+// A bot turn has two phases:
+//   "searching"  the bot runs in a Web Worker and picks its move
+//   "replaying"  the UI plays back what it considered, then the move lands on the board
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createGame } from "../engine/chessGame";
-import { getBotMove } from "../engine/index";
+import { requestBotMove } from "../engine/botClient";
 import { getGameStatus } from "../utils/gameStatus";
+import { getPlayer } from "../utils/players";
+import { buildStoryboard, frameDuration } from "../utils/storyboard";
 
 // Defaults recorded in docs/decisions.md.
 export const DEFAULT_SETTINGS = {
-  mode: "bot", // "bot" = Human vs Bot, "human" = Human vs Human
-  algorithm: "greedy", // "greedy" | "minimax"
-  depth: 2, // Minimax search depth in plies; Greedy ignores it
-  timeLimitMs: 3000, // safety limit for one bot move
+  mode: "bot", // "human" = Human vs Human, "bot" = Human vs Bot, "bots" = Bot vs Bot
   humanColor: "w", // side the human plays in Human vs Bot
-  openingBook: true, // bot plays random book openings, so games differ
-  trashTalk: true, // bot comments on the game in a speech bubble
+  bot: { algorithm: "greedy", depth: 2 }, // the opponent in Human vs Bot
+  bots: {
+    // both sides in Bot vs Bot
+    w: { algorithm: "greedy", depth: 2 },
+    b: { algorithm: "minimax", depth: 2 },
+  },
+  timeLimitMs: 3000, // safety limit for one bot move
+  openingBook: true, // bots play random book openings, so games differ
+  trashTalk: true, // bots comment on the game
 };
 
-// Short pause before the bot searches, so React can paint "Bot is thinking…" first.
-// The search itself runs on the main thread and blocks the page until it returns.
-const BOT_DELAY_MS = 250;
+// Pause before a bot move lands when its thinking is not shown, so moves stay readable.
+const PLAIN_MOVE_DELAY_MS = 650;
 
-export function useChessGame() {
+/**
+ * @param {{ active: boolean, showThinking: boolean, speed: "slow" | "normal" | "fast" }} view
+ *   active: false while the menu is open; bots wait until the board is back.
+ */
+export function useChessGame({ active, showThinking, speed }) {
   const gameRef = useRef(null);
   if (gameRef.current === null) {
     gameRef.current = createGame();
@@ -29,17 +42,18 @@ export function useChessGame() {
 
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [fen, setFen] = useState(() => game.fen());
+  const [gameId, setGameId] = useState(0); // 0 = no game started yet
   const [botResults, setBotResults] = useState([]); // one entry per bot move, in order
-  // Bumped on every new game or undo, so a bot search scheduled before it is ignored.
-  const gameIdRef = useRef(0);
+  const [turn, setTurn] = useState(null); // the bot turn in progress
+  const [lastThought, setLastThought] = useState(null); // what the last bot move was based on
+  const [paused, setPaused] = useState(false);
 
-  // fen is the dependency that tells React the live game changed.
-  const status = useMemo(() => getGameStatus(game), [game, fen]);
-  const history = useMemo(() => game.history({ verbose: true }), [game, fen]);
+  // fen and gameId tell React the live game changed.
+  const status = useMemo(() => getGameStatus(game), [game, fen, gameId]);
+  const history = useMemo(() => game.history({ verbose: true }), [game, fen, gameId]);
 
-  const isBotGame = settings.mode === "bot";
-  const botColor = settings.humanColor === "w" ? "b" : "w";
-  const isBotTurn = isBotGame && !status.isGameOver && status.turn === botColor;
+  const player = getPlayer(settings, status.turn);
+  const isBotTurn = gameId > 0 && !status.isGameOver && player.type === "bot";
 
   /** Plays a human move. Returns true if it was legal and played. */
   const makeMove = useCallback(
@@ -62,75 +76,124 @@ export function useChessGame() {
   /** Starts a new game, optionally with new settings. */
   const newGame = useCallback(
     (nextSettings) => {
-      gameIdRef.current += 1;
       game.reset();
       if (nextSettings) {
-        setSettings({ ...DEFAULT_SETTINGS, ...nextSettings });
+        setSettings(nextSettings);
       }
       setBotResults([]);
+      setLastThought(null);
+      setPaused(false);
       setFen(game.fen());
+      setGameId((id) => id + 1);
     },
     [game]
   );
 
   // In Human vs Bot, undo also takes back the bot's reply, so it is the human's turn again.
-  const humanMovesPlayed = isBotGame
-    ? history.filter((move) => move.color === settings.humanColor).length
-    : history.length;
-  const canUndo = !isBotTurn && humanMovesPlayed > 0;
+  const humanMovesPlayed =
+    settings.mode === "bot" ? history.filter((move) => move.color === settings.humanColor).length : history.length;
+  const canUndo = settings.mode !== "bots" && humanMovesPlayed > 0;
 
   const undo = useCallback(() => {
     if (!canUndo) {
       return;
     }
-    gameIdRef.current += 1;
     game.undo();
-    if (isBotGame && game.turn() !== settings.humanColor) {
-      game.undo();
+    if (settings.mode === "bot") {
+      if (game.turn() !== settings.humanColor) {
+        game.undo();
+      }
+      const botMovesLeft = game.history({ verbose: true }).filter((m) => m.color !== settings.humanColor).length;
+      setBotResults((results) => results.slice(0, botMovesLeft));
+      setLastThought(null);
     }
-    const botMovesLeft = game.history({ verbose: true }).filter((m) => m.color === botColor).length;
-    setBotResults((results) => results.slice(0, botMovesLeft));
     setFen(game.fen());
-  }, [canUndo, game, isBotGame, settings.humanColor, botColor]);
+  }, [canUndo, game, settings.mode, settings.humanColor]);
 
-  // Bot turn: search on the current FEN, then play the move it returns.
+  // Phase 1: search. Leaving the board, undo and new games cancel it.
   useEffect(() => {
-    if (!isBotTurn) {
+    if (!active || !isBotTurn) {
       return undefined;
     }
-    const gameId = gameIdRef.current;
-    const timer = setTimeout(() => {
-      const result = getBotMove(settings.algorithm, {
-        fen: game.fen(),
-        depth: settings.depth,
+    const position = game.fen();
+    const { algorithm, depth } = getPlayer(settings, game.turn());
+    setTurn({ phase: "searching" });
+    const cancel = requestBotMove(
+      algorithm,
+      {
+        fen: position,
+        depth,
         timeLimitMs: settings.timeLimitMs,
         useOpeningBook: settings.openingBook,
-      });
-      if (gameId !== gameIdRef.current || !result.move) {
-        return;
+        trace: true,
+      },
+      {
+        onResult: (result) =>
+          setTurn({ phase: "replaying", result, storyboard: buildStoryboard(position, result), index: 0 }),
+        onError: (error) => setTurn({ phase: "failed", message: error.message }),
       }
-      const played = game.move(result.move);
-      setBotResults((results) => [...results, { ...result, san: played.san }]);
-      setFen(game.fen());
-    }, BOT_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [isBotTurn, fen, game, settings.algorithm, settings.depth, settings.timeLimitMs, settings.openingBook]);
+    );
+    return () => {
+      cancel();
+      setTurn(null);
+    };
+  }, [active, isBotTurn, fen, gameId, game, settings]);
 
-  const lastMove = history.length > 0 ? history[history.length - 1] : null;
+  /** Phase 2 ends: the bot's move lands on the board. */
+  const playBotMove = useCallback(
+    ({ result, storyboard }) => {
+      const { color, san } = game.move(result.move);
+      const { trace, ...summary } = result; // the trace is large and already in the storyboard
+      setBotResults((results) => [...results, { ...summary, color, san }]);
+      setLastThought({ storyboard, index: storyboard.frames.length - 1, color, algorithm: result.algorithm });
+      setTurn(null);
+      setFen(game.fen());
+    },
+    [game]
+  );
+
+  // Phase 2: replay, one frame at a time.
+  useEffect(() => {
+    if (turn?.phase !== "replaying" || paused || !active) {
+      return undefined;
+    }
+    const { frames } = turn.storyboard;
+    const isLastFrame = turn.index >= frames.length - 1;
+    const delay = showThinking ? frameDuration(frames[turn.index], speed) : PLAIN_MOVE_DELAY_MS;
+    const timer = setTimeout(() => {
+      if (!showThinking || isLastFrame) {
+        playBotMove(turn);
+      } else {
+        setTurn({ ...turn, index: turn.index + 1 });
+      }
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [turn, paused, active, showThinking, speed, playBotMove]);
+
+  /** Ends the replay now and plays the move. */
+  const skipReplay = useCallback(() => {
+    if (turn?.phase === "replaying") {
+      playBotMove(turn);
+    }
+  }, [turn, playBotMove]);
 
   return {
     fen,
     status,
     history,
-    lastMove,
+    lastMove: history.length > 0 ? history[history.length - 1] : null,
     settings,
-    botColor,
-    isBotTurn, // true while the bot is thinking
+    hasGame: gameId > 0,
+    isBotTurn,
+    turn,
+    lastThought,
     botResults,
-    lastBotResult: botResults.length > 0 ? botResults[botResults.length - 1] : null,
+    paused,
+    setPaused,
     makeMove,
     newGame,
     undo,
     canUndo,
+    skipReplay,
   };
 }

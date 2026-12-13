@@ -1,35 +1,24 @@
 // Owner: Abdelouafi.
-// Game status (turn, check, checkmate, stalemate, draw) plus new-game and undo buttons.
-import { colorName } from "../utils/gameStatus";
-
-const ALGORITHM_NAMES = { greedy: "Greedy", minimax: "Minimax" };
-
-export default function GameControls({ status, settings, isBotTurn, onNewGame, onUndo, canUndo }) {
-  const opponent =
-    settings.mode === "bot"
-      ? `You (${colorName(settings.humanColor)}) vs ${ALGORITHM_NAMES[settings.algorithm]} bot` +
-        (settings.algorithm !== "greedy" ? `, depth ${settings.depth}` : "")
-      : "Human vs Human";
-
-  let statusClass = "status";
-  if (status.isGameOver) statusClass += " status-over";
-  else if (status.isCheck) statusClass += " status-check";
-
+// Everything you can do to the game itself. Settings live in the start menu.
+export default function GameControls({ isGameOver, hasBot, isBotTurn, canUndo, paused, onPause, onUndo, onRestart, onFlip }) {
   return (
-    <section className="panel">
-      <h2>Game</h2>
-      <p className="muted">{opponent}</p>
-      <p className={statusClass} role="status">
-        {isBotTurn ? "Bot is thinking…" : status.text}
-      </p>
-      <div className="buttons">
-        <button type="button" onClick={onNewGame} disabled={isBotTurn}>
-          Restart
+    <div className="controls">
+      <button type="button" onClick={onFlip}>
+        Flip board
+      </button>
+      {hasBot && !isGameOver && (
+        <button type="button" onClick={() => onPause(!paused)} disabled={!paused && !isBotTurn}>
+          {paused ? "Resume" : "Pause"}
         </button>
+      )}
+      {onUndo && (
         <button type="button" onClick={onUndo} disabled={!canUndo}>
           Undo
         </button>
-      </div>
-    </section>
+      )}
+      <button type="button" className={isGameOver ? "primary" : ""} onClick={onRestart}>
+        {isGameOver ? "Play again" : "Restart"}
+      </button>
+    </div>
   );
 }

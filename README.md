@@ -5,7 +5,11 @@ A browser chess app with two search bots:
 - **Greedy Best-First Search**: picks the move with the best immediate score (one ply).
 - **Minimax + alpha-beta**: searches several moves ahead and assumes the opponent always plays its best reply, with pruning, quiescence search and iterative deepening.
 
-Play Human vs Human, or Human vs Bot with the algorithm of your choice, and compare how each bot searches in the analysis panel.
+Play Human vs Human, Human vs Bot or Bot vs Bot, and compare how each bot searches.
+
+In **Bot vs Bot**, the two algorithms (or two copies of the same one) play each other while you watch.
+
+**Ghost moves** replay each bot's real search in slow motion before it plays. Greedy flicks through every legal move once and keeps the best score. Minimax plays out whole lines, shows the reply that ruins a tempting move, then the line it expects. Everything shown is recorded from the search itself (`trace: true`).
 
 With "Random openings" ticked, the bots open with a random line from a small opening book (`src/engine/openingBook.js`), so games don't all start the same way.
 
@@ -37,11 +41,11 @@ npm run compare   # benchmark the bots and play bot-vs-bot games (takes a few mi
 
 ## How to play
 
-1. Under **New game**, pick the mode: **Human vs Bot** or **Human vs Human**.
-2. For Human vs Bot, pick the bot (Greedy or Minimax), the search depth for Minimax (default 2; 3 plays better), the time limit per bot move (default 3 s), your colour and whether to use random openings, then press **Start game**. Settings apply when a new game starts.
-3. Drag a piece to move it. Illegal moves snap back. Pawns always promote to a queen.
-4. The **Game** panel shows whose turn it is, check, checkmate, stalemate and draws. **Restart** starts over with the same settings, and **Undo** takes back your last move (and the bot's reply).
-5. The **Bot analysis** panel shows the bot's last move: algorithm, move, score, positions evaluated, time and depth reached. It warns you when the search stopped at the time limit.
+1. In the start menu, pick **Human vs human**, **Human vs bot** or **Bot vs bot**, and the settings: which bots play, how far Minimax looks ahead (default 2; 3 plays better), the time limit per bot move (default 3 s), your colour, random openings and trash talk. Then press **Start game**.
+2. Drag a piece, or click it and then one of the marked squares. Illegal moves snap back. Pawns always promote to a queen.
+3. **Flip board** turns the board around, **Undo** takes back your last move (and the bot's reply), **Pause** stops the bots, and **Restart** starts over with the same settings. **Menu** keeps your game, so you can come back to it.
+4. While a bot is calculating, the ghost pieces show what it is considering: brass for its own moves, red for the replies it expects. Change the speed, skip to the move, or turn **Ghost moves** off.
+5. The **Search** table shows what each bot's last move cost: score, positions checked, depth, time and its average time.
 
 ## Structure
 
@@ -55,7 +59,8 @@ src/
     evaluation.js    shared evaluation function (both bots use it)
     openingBook.js   opening lines for random openings
     algorithms/      greedy.js, minimax.js
-    index.js         getBotMove(algorithm, options): the only entry point the UI uses
+    index.js         getBotMove(algorithm, options): the common bot interface
+    botWorker.js, botClient.js   run getBotMove in a Web Worker, so the page never freezes
   utils/, styles/
 docs/
   PROJECT_SPEC.md          spec and task briefs
@@ -66,9 +71,9 @@ docs/
 ## Bot contract
 
 ```js
-getBotMove("greedy" | "minimax", { fen, depth, timeLimitMs, useOpeningBook })
+getBotMove("greedy" | "minimax", { fen, depth, timeLimitMs, useOpeningBook, trace })
 // -> { move: { from, to, promotion? } | null, score, positionsEvaluated,
-//      elapsedMs, depthReached, algorithm, fromBook? }
+//      elapsedMs, depthReached, algorithm, fromBook?, trace? }
 ```
 
 ## Workflow
@@ -81,5 +86,6 @@ getBotMove("greedy" | "minimax", { fen, depth, timeLimitMs, useOpeningBook })
 
 - Greedy looks one move ahead and can miss the opponent's immediate threat.
 - Minimax knows only material and piece placement: no pawn structure, king attacks or long-term plans.
-- Searches run on the main thread, so the page may pause while a bot thinks. Minimax depth 3 can take a few seconds in busy positions.
+- Minimax depth 3 can take a few seconds in busy positions. Searches run in a Web Worker, so the page stays responsive.
+- The ghost replay shows every Greedy move, but only Minimax's chosen line and the two most tempting moves it rejected.
 - Details and measurements: [docs/minimax-notes.md](docs/minimax-notes.md) and [docs/ALGORITHM_COMPARISON.md](docs/ALGORITHM_COMPARISON.md).
