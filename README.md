@@ -28,31 +28,7 @@ Greedy doesn't model the opponent's reply; Minimax does by checking every reply;
 
 The full spec and task briefs are in [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md).
 
-## Run with Docker (no Node.js needed)
-
-This is the easiest way for teammates and the professor to run the project.
-
-1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it. On Windows, accept the WSL 2 option if the installer asks, then restart.
-2. Open a terminal in the project folder. On Windows, open the `fishstick` folder in File Explorer, type `powershell` in the address bar and press Enter.
-3. Run:
-
-```
-docker compose up --build -d
-```
-
-4. Open http://localhost:8080 in your browser.
-
-Other commands, run from the same folder:
-
-```
-docker compose run --rm test       # run the tests (163 pass, 1 skipped on purpose)
-docker compose run --rm compare    # benchmark the bots (takes a few minutes)
-docker compose down                # stop the app
-```
-
-The first build downloads Node and nginx images and takes a few minutes. After you change the code, run `docker compose up --build -d` again. If port 8080 is already in use, change `"8080:80"` in `docker-compose.yml` to, for example, `"3000:80"` and open http://localhost:3000.
-
-## Setup without Docker
+## Setup
 
 Requires [Node.js](https://nodejs.org) 20.19 or newer.
 
