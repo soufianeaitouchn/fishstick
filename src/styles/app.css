@@ -154,3 +154,49 @@ button:disabled {
     flex-direction: column;
   }
 }
+
+/* Bot trash talk */
+.bot-chat {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.bot-avatar {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.bubble {
+  position: relative;
+  flex: 1;
+  background: #f4f1ea;
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+}
+
+.bubble::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 12px;
+  border: 8px solid transparent;
+  border-left: 0;
+  border-right-color: #f4f1ea;
+}
+
+.bubble p {
+  margin: 0.15rem 0 0;
+  font-size: 0.95rem;
+}
+
+.bot-name {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #8a6d4b;
+}
+
+.typing {
+  color: #888;
+  font-style: italic;
+}

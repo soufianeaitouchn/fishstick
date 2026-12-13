@@ -91,6 +91,16 @@ export default function GameSetup({ settings, onStart, disabled }) {
           Random openings
         </label>
 
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={draft.trashTalk}
+            onChange={(event) => setDraft((current) => ({ ...current, trashTalk: event.target.checked }))}
+            disabled={!isBot}
+          />
+          Trash talk
+        </label>
+
         <button type="submit" disabled={disabled}>
           Start game
         </button>

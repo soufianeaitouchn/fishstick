@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS = {
   timeLimitMs: 3000, // safety limit for one bot move
   humanColor: "w", // side the human plays in Human vs Bot
   openingBook: true, // bot plays random book openings, so games differ
+  trashTalk: true, // bot comments on the game in a speech bubble
 };
 
 // Short pause before the bot searches, so React can paint "Bot is thinking…" first.
