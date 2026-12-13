@@ -1,22 +1,26 @@
 // Common bot interface. The UI only calls getBotMove.
 import { findGreedyMove } from "./algorithms/greedy";
 import { findMinimaxMove } from "./algorithms/minimax";
+import { findMctsMove } from "./algorithms/mcts";
 import { getBookMove } from "./openingBook";
 import { createGame } from "./chessGame";
 import { evaluatePosition } from "./evaluation";
 
-export const ALGORITHMS = ["greedy", "minimax"];
+export const ALGORITHMS = ["greedy", "minimax", "mcts"];
 
 const now = () => globalThis.performance?.now() ?? Date.now();
 
 /**
- * @param {"greedy" | "minimax"} algorithm
+ * @param {"greedy" | "minimax" | "mcts"} algorithm
  * @param {{ fen: string, depth?: number, timeLimitMs?: number,
- *           trace?: boolean, useOpeningBook?: boolean, random?: () => number }} options
+ *           trace?: boolean, useOpeningBook?: boolean, random?: () => number,
+ *           simulations?: number }} options
  *   trace: also return the moves the bot considered (result.trace), for the UI replay.
  *   useOpeningBook: while the position is in the opening book, play a random
  *   book move instead of searching (off by default, so results stay repeatable).
- *   random: random number source for the book, injectable for tests.
+ *   random: random number source for the book (and MCTS playouts), injectable for tests.
+ *   simulations: MCTS only, the most simulations to run (the time limit usually stops it first).
+ *   previousPositions: MCTS only, FENs earlier in the game, so it can avoid repeating them.
  */
 export function getBotMove(algorithm, options) {
   if (!ALGORITHMS.includes(algorithm)) {
@@ -32,6 +36,9 @@ export function getBotMove(algorithm, options) {
 
   if (algorithm === "greedy") {
     return findGreedyMove(options);
+  }
+  if (algorithm === "mcts") {
+    return findMctsMove(options);
   }
   return findMinimaxMove(options);
 }

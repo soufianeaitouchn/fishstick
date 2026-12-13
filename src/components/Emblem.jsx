@@ -1,4 +1,5 @@
-// Who is playing, at a glance: a piranha for Greedy, an octopus for Minimax, a pawn for people.
+// Who is playing, at a glance: a piranha for Greedy, an octopus for Minimax,
+// a school of fish for MCTS, a pawn for people.
 
 /** Greedy: a piranha, jaws open for the nearest bite. */
 function Piranha() {
@@ -35,15 +36,36 @@ function Octopus() {
   );
 }
 
+/** MCTS: a school of fish, many quick tries going different ways. */
+function Fish({ x, y, size = 1 }) {
+  return (
+    <g className="emblem-fish" transform={`translate(${x} ${y}) scale(${size})`}>
+      <path d="M-11 0 C-6 -7 5 -8 11 0 C5 8 -6 7 -11 0 Z" />
+      <path d="M-10 0 L-17 -6 L-15 0 L-17 6 Z" />
+      <circle className="emblem-eye" cx="5.5" cy="-1" r="1.6" />
+    </g>
+  );
+}
+
+function School() {
+  return (
+    <>
+      <Fish x={36} y={20} size={1.05} />
+      <Fish x={23} y={34} size={0.95} />
+      <Fish x={41} y={45} size={0.85} />
+    </>
+  );
+}
+
 function Person() {
   return (
     <path d="M32 12 C26.5 12 22.5 16 22.5 21 C22.5 23.5 23.5 25.8 25.2 27.4 L21 31 L26 33 C25.5 40 22 43 19 47 L17 53 L47 53 L45 47 C42 43 38.5 40 38 33 L43 31 L38.8 27.4 C40.5 25.8 41.5 23.5 41.5 21 C41.5 16 37.5 12 32 12 Z" />
   );
 }
 
-const FIGURES = { greedy: Piranha, minimax: Octopus, human: Person };
+const FIGURES = { greedy: Piranha, minimax: Octopus, mcts: School, human: Person };
 
-/** @param {{ who: "greedy" | "minimax" | "human", active?: boolean }} props */
+/** @param {{ who: "greedy" | "minimax" | "mcts" | "human", active?: boolean }} props */
 export default function Emblem({ who, active = false }) {
   const Figure = FIGURES[who];
   return (

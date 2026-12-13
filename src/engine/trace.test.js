@@ -34,13 +34,26 @@ describe.each(ALGORITHMS)("%s trace", (algorithm) => {
     }
   });
 
-  it("gives the chosen move the result's score, and no other move a better one", () => {
+  // MCTS picks the most simulated move, not the best average, so it has its own test below.
+  it.skipIf(algorithm === "mcts")("gives the chosen move the result's score, and no other move a better one", () => {
     const result = getBotMove(algorithm, { fen: POSITIONS.middlegame, depth: 2, timeLimitMs: 0, trace: true });
     const { from, to } = result.move;
     const chosen = result.trace.candidates.find((c) => c.from === from && c.to === to);
 
     expect(chosen).toMatchObject({ score: result.score, exact: true });
     expect(Math.max(...result.trace.candidates.map((c) => c.score))).toBe(result.score);
+  });
+});
+
+describe("mcts trace", () => {
+  it("gives the chosen move the result's score and the most simulations", () => {
+    const result = getBotMove("mcts", { fen: POSITIONS.middlegame, timeLimitMs: 0, trace: true });
+    const { from, to } = result.move;
+    const chosen = result.trace.candidates.find((c) => c.from === from && c.to === to);
+
+    expect(chosen.score).toBe(result.score);
+    expect(chosen.visits).toBe(Math.max(...result.trace.candidates.map((c) => c.visits)));
+    expect(result.trace.candidates.reduce((sum, c) => sum + c.visits, 0)).toBe(result.simulations);
   });
 });
 

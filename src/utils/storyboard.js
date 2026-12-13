@@ -3,9 +3,10 @@
 import { createGame } from "../engine/chessGame";
 import { evaluatePosition } from "../engine/evaluation";
 import { colorName } from "./gameStatus";
-import { formatScore } from "./formatMetrics";
+import { formatChance, formatScore } from "./formatMetrics";
 
-/** Minimax considers every move; replaying them all would take minutes, so show the tempting ones. */
+/** Minimax considers every move; replaying them all would take minutes, so show the tempting ones.
+ *  MCTS: the runners-up by number of simulations. */
 export const REJECTED_LINES_SHOWN = 2;
 /** Longest line of play shown, in single moves. */
 export const MAX_LINE_LENGTH = 5;
@@ -35,7 +36,7 @@ const isSameMove = (a, b) => a.from === b.from && a.to === b.to && a.promotion =
 /**
  * @param {string} fen     position the bot was thinking about
  * @param {object} result  getBotMove(..., { trace: true })
- * @returns {{ kind: "book" | "greedy" | "minimax", botColor: "w" | "b", total: number,
+ * @returns {{ kind: "book" | "greedy" | "minimax" | "mcts", botColor: "w" | "b", total: number,
  *             lines: object[], frames: object[] }}
  *   A frame: { kind: "try" | "step" | "verdict" | "choice",
  *              line: index into lines, moves: moves on the board so far, caption }
@@ -48,9 +49,9 @@ export function buildStoryboard(fen, result) {
   }
   const { candidates } = result.trace;
   const chosen = candidates.find((c) => isSameMove(c, result.move));
-  return result.algorithm === "greedy"
-    ? greedyStoryboard(fen, candidates, chosen, botColor)
-    : minimaxStoryboard(fen, candidates, chosen, botColor);
+  if (result.algorithm === "greedy") return greedyStoryboard(fen, candidates, chosen, botColor);
+  if (result.algorithm === "mcts") return mctsStoryboard(fen, result, candidates, chosen, botColor);
+  return minimaxStoryboard(fen, candidates, chosen, botColor);
 }
 
 function bookStoryboard(fen, result, botColor) {
@@ -140,6 +141,48 @@ function minimaxStoryboard(fen, candidates, chosen, botColor) {
     });
   });
   return { kind: "minimax", botColor, total: candidates.length, lines, frames };
+}
+
+/**
+ * MCTS: the most simulated moves, runners-up first, each with the line its
+ * simulations went down most often, then the chosen move (the most simulated one).
+ */
+function mctsStoryboard(fen, result, candidates, chosen, botColor) {
+  const opponent = colorName(botColor === "w" ? "b" : "w");
+  const simulations = result.trace.simulations;
+  const runnersUp = candidates
+    .filter((c) => c !== chosen && c.visits > 0)
+    .sort((a, b) => b.visits - a.visits)
+    .slice(0, REJECTED_LINES_SHOWN)
+    .reverse(); // the closest rival last, right before the chosen move
+
+  const lines = [...runnersUp, chosen].map((c) => ({
+    moves: playLine(fen, c.line.slice(0, MAX_LINE_LENGTH)),
+    score: c.score,
+    winChance: c.winChance,
+    visits: c.visits,
+    chosen: c === chosen,
+  }));
+
+  const frames = [];
+  lines.forEach((line, i) => {
+    line.moves.forEach((move, step) => {
+      let caption = `Then ${move.san}.`;
+      if (step === 0) caption = `What about ${move.san}? It tried it in ${line.visits} of ${simulations} practice games.`;
+      else if (step === 1) caption = `In those games ${opponent} answered ${move.san} most often.`;
+      frames.push({ kind: "step", line: i, moves: line.moves.slice(0, step + 1), caption });
+    });
+    const { san } = line.moves[0];
+    frames.push({
+      kind: line.chosen ? "choice" : "verdict",
+      line: i,
+      moves: line.moves,
+      caption: line.chosen
+        ? `Plays ${san}: it got the most practice games (${line.visits}) and won ${formatChance(line.winChance)} of them.`
+        : `${san} won ${formatChance(line.winChance)} of its ${line.visits} games, but another move was tried more often.`,
+    });
+  });
+  return { kind: "mcts", botColor, total: candidates.length, simulations, lines, frames };
 }
 
 const squareName = (rank, file) => `${"abcdefgh"[file]}${8 - rank}`;

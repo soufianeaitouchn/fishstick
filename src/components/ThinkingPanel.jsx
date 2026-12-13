@@ -1,6 +1,6 @@
 // What the bot is considering right now, or what its last move was based on.
 import { BOTS } from "../utils/players";
-import { formatScore } from "../utils/formatMetrics";
+import { formatChance, formatScore } from "../utils/formatMetrics";
 import { SPEEDS } from "../utils/storyboard";
 
 const LEADERS_SHOWN = 3;
@@ -31,8 +31,10 @@ function Leaderboard({ storyboard, frame }) {
   );
 }
 
-/** Minimax: each line of play, growing move by move until it gets a verdict. */
+/** Minimax and MCTS: each line of play, growing move by move until it gets a verdict. */
 function Lines({ storyboard, frame }) {
+  const isMcts = storyboard.kind === "mcts";
+  const label = (line) => (isMcts ? `${formatChance(line.winChance)} won` : formatScore(line.score));
   return (
     <>
       <ol className="lines">
@@ -49,15 +51,17 @@ function Lines({ storyboard, frame }) {
                   </span>
                 ))}
               </span>
-              <span className="line-score">{isDone ? formatScore(line.score) : "…"}</span>
+              <span className="line-score">{isDone ? label(line) : "…"}</span>
             </li>
           );
         })}
       </ol>
       <p className="note">
-        {storyboard.total === storyboard.lines.length
-          ? "Every legal move, with the replies it expects."
-          : `Showing ${storyboard.lines.length} of the ${storyboard.total} moves it searched.`}
+        {isMcts
+          ? `${storyboard.simulations.toLocaleString("en-US")} practice games over ${storyboard.total} moves. Showing the ${storyboard.lines.length} it tried most.`
+          : storyboard.total === storyboard.lines.length
+            ? "Every legal move, with the replies it expects."
+            : `Showing ${storyboard.lines.length} of the ${storyboard.total} moves it searched.`}
       </p>
     </>
   );
@@ -88,7 +92,9 @@ export default function ThinkingPanel(props) {
       <div className="thinking-body">
         <p className="caption">{frame ? frame.caption : message}</p>
         {frame && thought.storyboard.kind === "greedy" && <Leaderboard storyboard={thought.storyboard} frame={frame} />}
-        {frame && thought.storyboard.kind === "minimax" && <Lines storyboard={thought.storyboard} frame={frame} />}
+        {frame && (thought.storyboard.kind === "minimax" || thought.storyboard.kind === "mcts") && (
+          <Lines storyboard={thought.storyboard} frame={frame} />
+        )}
       </div>
 
       <div className="thinking-controls">

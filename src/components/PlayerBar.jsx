@@ -1,7 +1,7 @@
 // One side of the table: emblem, name, and what the bot has to say.
 import { useEffect, useRef, useState } from "react";
 import Emblem from "./Emblem";
-import { BOTS } from "../utils/players";
+import { botDetail } from "../utils/players";
 import { colorName } from "../utils/gameStatus";
 import { pickEvent, pickLine } from "../utils/trashTalk";
 
@@ -43,8 +43,11 @@ export default function PlayerBar({ player, color, status, history, botResults, 
   });
   const isThinking = isBot && !isPaused && !status.isGameOver && status.turn === color;
   const isTurn = !status.isGameOver && status.turn === color;
-  const depth = isBot && (BOTS[player.algorithm].usesDepth ? player.depth : 1);
-  const detail = isBot ? `${colorName(color)} bot, looks ${depth} ahead` : player.name === "You" ? colorName(color) : null;
+  const detail = isBot
+    ? `${colorName(color)} bot, ${botDetail(player.algorithm, player.depth, player.thinkMs)}`
+    : player.name === "You"
+      ? colorName(color)
+      : null;
 
   return (
     <div className={`player${isTurn ? " is-turn" : ""}`}>

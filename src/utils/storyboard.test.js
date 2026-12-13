@@ -91,3 +91,23 @@ describe("diffPositions", () => {
     expect(ghosts).toContainEqual({ square: "f1", piece: "wR" });
   });
 });
+
+describe("MCTS storyboard", () => {
+  const { result, board } = storyboard("mcts", DEFENDED_PAWN);
+
+  it("shows the runners-up, then the most simulated move", () => {
+    const chosen = board.lines.at(-1);
+    expect(board.kind).toBe("mcts");
+    expect(chosen.chosen).toBe(true);
+    expect(chosen.moves[0]).toMatchObject(result.move);
+    expect(board.lines.slice(0, -1).every((line) => line.visits <= chosen.visits)).toBe(true);
+    expect(board.simulations).toBe(result.simulations);
+  });
+
+  it("ends on a choice frame that names the win chance", () => {
+    const last = board.frames.at(-1);
+    expect(last.kind).toBe("choice");
+    expect(last.caption).toMatch(/won \d+%/);
+    expect(board.frames.every((f) => f.moves.length <= MAX_LINE_LENGTH)).toBe(true);
+  });
+});

@@ -2,7 +2,7 @@
 // one takes, and the score it found. Purely visual; it never touches the game.
 import { Piece } from "./pieces";
 import { diffPositions } from "../utils/storyboard";
-import { formatScore } from "../utils/formatMetrics";
+import { formatChance, formatScore } from "../utils/formatMetrics";
 
 /** Column and row (0-7) of a square as seen on screen. */
 function place(square, orientation) {
@@ -37,7 +37,7 @@ export default function GhostLayer({ fen, storyboard, frame, orientation }) {
   const { moves } = frame;
   const last = moves[moves.length - 1];
   const { ghosts, faded } = diffPositions(fen, last.fen);
-  const isLine = storyboard.kind === "minimax";
+  const isLine = storyboard.kind === "minimax" || storyboard.kind === "mcts";
   const line = storyboard.lines[frame.line];
   const lead = frame.kind === "try" && frame.lead !== frame.line ? storyboard.lines[frame.lead].moves[0] : null;
   const isScored = frame.kind !== "step" && storyboard.kind !== "book";
@@ -81,7 +81,7 @@ export default function GhostLayer({ fen, storyboard, frame, orientation }) {
 
       {isScored && (
         <div className={`ghost-score${frame.kind === "verdict" ? " is-bad" : ""}`} style={at(moves[0].to)}>
-          <span>{formatScore(line.score)}</span>
+          <span>{storyboard.kind === "mcts" ? formatChance(line.winChance) : formatScore(line.score)}</span>
         </div>
       )}
     </div>

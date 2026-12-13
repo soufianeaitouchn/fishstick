@@ -4,7 +4,7 @@ let worker = null;
 let nextId = 0;
 
 /**
- * @param {"greedy" | "minimax"} algorithm
+ * @param {"greedy" | "minimax" | "mcts"} algorithm
  * @param {object} options  see getBotMove
  * @param {{ onResult: (result: object) => void, onError: (error: Error) => void }} handlers
  * @returns {() => void}  cancels the search; no handler is called afterwards

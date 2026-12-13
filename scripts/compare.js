@@ -1,10 +1,13 @@
 // Measures the bots on the same positions and plays bot-vs-bot games.
+// MCTS uses a fixed random seed, so its games are repeatable too (apart from where
+// the time limit cuts a search, which depends on the machine).
 // Run with:  npm run compare
 // Results go in docs/ALGORITHM_COMPARISON.md. Numbers depend on the machine.
 import { getBotMove } from "../src/engine/index";
 import { createGame } from "../src/engine/chessGame";
 import { PIECE_VALUES } from "../src/engine/evaluation";
 import { getGameStatus } from "../src/utils/gameStatus";
+import { DEFAULT_THINK_MS } from "../src/utils/players";
 
 const POSITIONS = [
   { name: "Start position", fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" },
@@ -17,7 +20,9 @@ const CONFIGS = [
   { algorithm: "greedy", depth: 1 },
   { algorithm: "minimax", depth: 2 },
   { algorithm: "minimax", depth: 3 },
+  { algorithm: "mcts", depth: 0 },
 ];
+const [GREEDY, MINIMAX_2, MINIMAX_3, MCTS] = CONFIGS;
 
 const DEFAULT_TIME_LIMIT_MS = 3000;
 const MAX_PLIES = 120;
@@ -28,19 +33,31 @@ function san(fen, move) {
 }
 
 function label({ algorithm, depth }) {
-  const names = { greedy: "Greedy", minimax: "Minimax" };
-  return algorithm === "greedy" ? "Greedy" : `${names[algorithm]} d${depth}`;
+  if (algorithm === "greedy") return "Greedy";
+  if (algorithm === "mcts") return "MCTS";
+  return `Minimax d${depth}`;
 }
 
-console.log("## Fixed positions (no time limit, full search)\n");
-console.log("| Test position | FEN | Algorithm | Depth | Positions evaluated | Time (ms) | Selected move | Score |");
-console.log("|---|---|---|---:|---:|---:|---|---:|");
+// MCTS has no depth and needs a time budget: without a time limit it stops after a
+// fixed number of simulations. Here it gets the app's default thinking time.
+const MCTS_THINK_MS = DEFAULT_THINK_MS;
+const fixedTimeLimit = ({ algorithm }) => (algorithm === "mcts" ? MCTS_THINK_MS : 0);
+const gameTimeLimit = ({ algorithm }) => (algorithm === "mcts" ? MCTS_THINK_MS : DEFAULT_TIME_LIMIT_MS);
+const depthText = ({ algorithm, depth }) => (algorithm === "mcts" ? "–" : depth);
+
+console.log(`## Fixed positions (Greedy and Minimax: no time limit, full search; MCTS: ${MCTS_THINK_MS} ms)\n`);
+console.log(
+  "| Test position | FEN | Algorithm | Depth | Positions evaluated | Simulations | Tree depth | Time (ms) | Selected move | Score |"
+);
+console.log("|---|---|---|---:|---:|---:|---:|---:|---|---:|");
 for (const { name, fen } of POSITIONS) {
   for (const config of CONFIGS) {
-    const r = getBotMove(config.algorithm, { fen, depth: config.depth, timeLimitMs: 0 });
+    const r = getBotMove(config.algorithm, { fen, depth: config.depth, timeLimitMs: fixedTimeLimit(config) });
+    const isMcts = config.algorithm === "mcts";
     console.log(
-      `| ${name} | \`${fen}\` | ${label(config).split(" ")[0]} | ${config.depth} | ` +
-        `${r.positionsEvaluated.toLocaleString("en-US")} | ${r.elapsedMs.toFixed(0)} | ${san(fen, r.move)} | ${r.score} |`
+      `| ${name} | \`${fen}\` | ${label(config).split(" ")[0]} | ${depthText(config)} | ` +
+        `${r.positionsEvaluated.toLocaleString("en-US")} | ${isMcts ? r.simulations.toLocaleString("en-US") : "–"} | ` +
+        `${isMcts ? r.depthReached : "–"} | ${r.elapsedMs.toFixed(0)} | ${san(fen, r.move)} | ${r.score} |`
     );
   }
 }
@@ -71,7 +88,12 @@ function playGame(white, black) {
   while (!game.isGameOver() && game.history().length < MAX_PLIES) {
     const side = game.turn();
     const config = side === "w" ? white : black;
-    const r = getBotMove(config.algorithm, { fen: game.fen(), depth: config.depth, timeLimitMs: DEFAULT_TIME_LIMIT_MS });
+    const r = getBotMove(config.algorithm, {
+      fen: game.fen(),
+      depth: config.depth,
+      timeLimitMs: gameTimeLimit(config),
+      previousPositions: game.history({ verbose: true }).map((move) => move.before), // used by MCTS only
+    });
     game.move(r.move);
     const s = stats[side];
     s.ms += r.elapsedMs;
@@ -86,14 +108,24 @@ function playGame(white, black) {
 
 const MATCHES = [
   // Greedy against Minimax depth 2, both colours.
-  [CONFIGS[0], CONFIGS[1]],
-  [CONFIGS[1], CONFIGS[0]],
+  [GREEDY, MINIMAX_2],
+  [MINIMAX_2, GREEDY],
   // Minimax depth 2 against depth 3, both colours.
-  [CONFIGS[1], CONFIGS[2]],
-  [CONFIGS[2], CONFIGS[1]],
+  [MINIMAX_2, MINIMAX_3],
+  [MINIMAX_3, MINIMAX_2],
+  // MCTS against Greedy and Minimax depth 2, both colours.
+  [MCTS, GREEDY],
+  [GREEDY, MCTS],
+  [MCTS, MINIMAX_2],
+  [MINIMAX_2, MCTS],
 ];
 
-console.log(`\n## Bot vs bot (time limit ${DEFAULT_TIME_LIMIT_MS} ms per move, at most ${MAX_PLIES} plies)\n`);
+// MCTS always uses its whole time budget, so "cut off" means nothing for it.
+const cutOffText = (config, stats) => (config.algorithm === "mcts" ? "–" : stats.cutOff);
+
+console.log(
+  `\n## Bot vs bot (time limit ${DEFAULT_TIME_LIMIT_MS} ms per move, MCTS thinks ${MCTS_THINK_MS} ms, at most ${MAX_PLIES} plies)\n`
+);
 console.log("| White | Black | Result | Plies | Material at the end (White's view) | White avg ms/move | Black avg ms/move | White moves cut off | Black moves cut off |");
 console.log("|---|---|---|---:|---:|---:|---:|---:|---:|");
 const pgns = [];
@@ -102,7 +134,7 @@ for (const [white, black] of MATCHES) {
   const avg = (s) => (s.moves ? (s.ms / s.moves).toFixed(0) : "0");
   console.log(
     `| ${label(white)} | ${label(black)} | ${g.result} | ${g.plies} | ${g.material > 0 ? "+" : ""}${g.material} | ` +
-      `${avg(g.stats.w)} | ${avg(g.stats.b)} | ${g.stats.w.cutOff} | ${g.stats.b.cutOff} |`
+      `${avg(g.stats.w)} | ${avg(g.stats.b)} | ${cutOffText(white, g.stats.w)} | ${cutOffText(black, g.stats.b)} |`
   );
   pgns.push(`**${label(white)} vs ${label(black)}:** ${g.moves}`);
 }

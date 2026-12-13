@@ -10,6 +10,11 @@ export function formatScore(score) {
   return score > 0 ? `+${size}` : `−${size}`;
 }
 
+/** MCTS win chance (0 to 1) as "64%". */
+export function formatChance(chance) {
+  return `${Math.round(chance * 100)}%`;
+}
+
 /** "8 ms", "1.9 s" */
 export function formatTime(ms) {
   return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
@@ -25,5 +30,7 @@ export function formatMetrics(result) {
     positionsEvaluated: result.positionsEvaluated.toLocaleString("en-US"),
     elapsed: formatTime(result.elapsedMs),
     depth: result.depthReached,
+    simulations: result.simulations?.toLocaleString("en-US"),
+    nodes: result.nodes?.toLocaleString("en-US"),
   };
 }

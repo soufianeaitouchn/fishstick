@@ -2,7 +2,7 @@
   "name": "fishstick",
   "private": true,
   "version": "0.1.0",
-  "description": "Browser chess app with two search bots: Greedy Best-First Search and Minimax with alpha-beta pruning.",
+  "description": "Browser chess app with three search bots: Greedy Best-First Search, Minimax with alpha-beta pruning and Monte Carlo Tree Search.",
   "type": "module",
   "scripts": {
     "dev": "vite",

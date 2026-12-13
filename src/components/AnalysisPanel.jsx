@@ -14,12 +14,15 @@ export default function AnalysisPanel({ settings, botResults }) {
       return {
         key: color,
         name: player.name,
+        algorithm: player.algorithm,
         last,
         metrics: formatMetrics(last),
         average: searched.length
           ? formatTime(searched.reduce((sum, result) => sum + result.elapsedMs, 0) / searched.length)
           : null,
-        cutShort: Boolean(last) && settings.timeLimitMs > 0 && last.elapsedMs >= settings.timeLimitMs,
+        // MCTS always uses its time on purpose, so only the depth-based bots count as cut short.
+        cutShort:
+          player.algorithm !== "mcts" && Boolean(last) && settings.timeLimitMs > 0 && last.elapsedMs >= settings.timeLimitMs,
       };
     });
 
@@ -31,6 +34,16 @@ export default function AnalysisPanel({ settings, botResults }) {
     ["Search time", (c) => c.metrics?.elapsed],
     ["Average time", (c) => c.average],
   ];
+  // MCTS counts its work differently: practice games played and positions kept in its tree.
+  if (columns.some((c) => c.algorithm === "mcts")) {
+    const mctsOnly = (read) => (c) => (c.algorithm !== "mcts" ? "–" : c.last?.fromBook ? "from book" : read(c));
+    rows.splice(
+      3,
+      0,
+      ["Practice games", mctsOnly((c) => c.metrics?.simulations)],
+      ["Tree size", mctsOnly((c) => c.metrics?.nodes && `${c.metrics.nodes} positions`)]
+    );
+  }
 
   return (
     <section className="analysis">

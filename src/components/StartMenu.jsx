@@ -9,10 +9,11 @@ import { colorName } from "../utils/gameStatus";
 
 const DEPTHS = [1, 2, 3, 4];
 const TIME_LIMITS = [1000, 3000, 5000, 10000];
+const THINK_TIMES = [500, 1000, 2000, 3000];
 
 const MODES = [
   { id: "human", title: "Human vs human", text: "Two people, one screen.", who: () => ["human", "human"] },
-  { id: "bot", title: "Human vs bot", text: "You against Greedy or Minimax.", who: (s) => ["human", s.bot.algorithm] },
+  { id: "bot", title: "Human vs bot", text: "You against Greedy, Minimax or MCTS.", who: (s) => ["human", s.bot.algorithm] },
   {
     id: "bots",
     title: "Bot vs bot",
@@ -37,7 +38,7 @@ function Segments({ legend, name, options, value, onChange }) {
   );
 }
 
-/** Picks one bot and, for Minimax, how far it looks ahead. */
+/** Picks one bot and, for Minimax, how far it looks ahead; for MCTS, how long it thinks. */
 function BotPicker({ legend, name, bot, onChange }) {
   return (
     <div className="bot-picker">
@@ -68,6 +69,15 @@ function BotPicker({ legend, name, bot, onChange }) {
           options={DEPTHS.map((depth) => ({ value: depth, label: depth }))}
           value={bot.depth}
           onChange={(depth) => onChange({ ...bot, depth })}
+        />
+      )}
+      {BOTS[bot.algorithm].usesThinkTime && (
+        <Segments
+          legend="How long it thinks (longer plays better)"
+          name={`${name}-think`}
+          options={THINK_TIMES.map((ms) => ({ value: ms, label: `${ms / 1000} s` }))}
+          value={bot.thinkMs ?? 1000}
+          onChange={(thinkMs) => onChange({ ...bot, thinkMs })}
         />
       )}
     </div>
@@ -107,7 +117,7 @@ export default function StartMenu({ settings, onStart, onResume }) {
       >
         <div className="menu-left">
           <h1>Fishstick</h1>
-          <p className="menu-intro">Chess against two bots that show you what they&rsquo;re thinking.</p>
+          <p className="menu-intro">Chess against three bots that show you what they&rsquo;re thinking.</p>
           <fieldset className="modes">
             <legend className="sr-only">Who is playing?</legend>
             {MODES.map((mode) => (

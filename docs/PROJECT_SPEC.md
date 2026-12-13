@@ -6,6 +6,8 @@
 
 
 > **Update (2026-12-13):** this is the original spec. Sufian's Depth-Limited DFS bot has since been removed and replaced by a Minimax + alpha-beta bot (`src/engine/algorithms/minimax.js`, `algorithm: "minimax"`). Sections mentioning DFS describe the original plan. See `docs/decisions.md`.
+>
+> **Update (2026-12-13):** Abdelouafi added a third bot, **Monte Carlo Tree Search** (`src/engine/algorithms/mcts.js`, `algorithm: "mcts"`), on top of the React UI. Each team member now owns one algorithm. See `docs/mcts-notes.md`.
 ---
 
 ## 1. Project overview
@@ -14,9 +16,10 @@ Build a browser-based chess application with:
 
 - Human vs Human mode.
 - Human vs Bot mode.
-- A choice between two bot strategies:
+- A choice between three bot strategies:
   - **Greedy Best-First Search** — implemented by **Nez**.
-  - **Depth-Limited DFS** — implemented by **Sufian**.
+  - **Depth-Limited DFS** — implemented by **Sufian** (now **Minimax + alpha-beta**, see the update above).
+  - **Monte Carlo Tree Search (MCTS)** — implemented by **Abdelouafi** (added 2026-12-13).
 - A graphical chessboard and game controls — implemented by **Abdelouafi**.
 - A small analysis panel showing the selected algorithm and basic performance measurements.
 
@@ -39,8 +42,8 @@ For a fair and clearly explained comparison:
 | Team member | Main responsibility | Deliverable |
 |---|---|---|
 | **Nez** | Greedy Best-First Search bot | `src/engine/algorithms/greedy.js` (or `.ts`) |
-| **Sufian** | Depth-Limited DFS bot | `src/engine/algorithms/dfs.js` (or `.ts`) |
-| **Abdelouafi** | React UI and game interaction | `src/components/` and app screens |
+| **Sufian** | Depth-Limited DFS bot (now Minimax + alpha-beta) | `src/engine/algorithms/minimax.js` (was `dfs.js`) |
+| **Abdelouafi** | React UI and game interaction + Monte Carlo Tree Search bot | `src/components/`, app screens and `src/engine/algorithms/mcts.js` |
 
 ### Shared responsibilities
 
@@ -336,6 +339,36 @@ A user can start either game mode, play legal moves, choose either bot, see the 
 
 ---
 
+# D. Abdelouafi — Monte Carlo Tree Search (added 2026-12-13)
+
+**Owns:** `src/engine/algorithms/mcts.js`, `src/engine/algorithms/mcts.test.js`, `docs/mcts-notes.md`
+
+### Goal
+
+Add a third bot that chooses moves by sampling instead of exhaustive search, so the team can compare three different ideas: one-ply greedy choice, exhaustive adversarial search (Minimax) and statistical sampling (MCTS).
+
+### Tasks
+
+- [x] Implement MCTS with the four steps: UCT selection, expansion, short playouts (4 plies, captures preferred) judged by the shared `evaluatePosition`, and backpropagation.
+- [x] Play the most visited root move within the time limit; always try every root move at least once.
+- [x] Use a seeded random generator so results are repeatable.
+- [x] Return the shared result shape plus `simulations`, `nodes` and `winChance`; support `trace: true` for the ghost replay.
+- [x] Add `mcts` to the dispatcher, the start menu (Human vs Bot and Bot vs Bot), the thinking panel, the analysis panel and `scripts/compare.js`.
+- [x] Add tests (`mcts.test.js`, plus the shared trace and storyboard tests).
+- [x] Document it for beginners in `docs/mcts-notes.md` and measure it in `docs/ALGORITHM_COMPARISON.md`.
+- [x] Optimise it: fast internal chess.js moves (`fastMoves.js`), early stopping, own thinking time (default 1 s). About 5× more simulations per second; 1 s now plays as well as 3 s did.
+
+### Constraints
+
+- Use the same `evaluatePosition` as the other bots, so the comparison stays fair.
+- Do not change Greedy or Minimax.
+
+### Completion criteria
+
+MCTS can be chosen in Human vs Bot and Bot vs Bot, always returns a legal move within the time limit, and its metrics appear in the analysis panel.
+
+---
+
 ## 7. Integration contract
 
 The UI should not need to know how either algorithm works internally.
@@ -383,6 +416,8 @@ For the same FEN positions, record:
 | TODO | Greedy | 1 | TODO | TODO | TODO |
 | TODO | DFS | 2 | TODO | TODO | TODO |
 | TODO | DFS | 3 | TODO | TODO | TODO |
+
+Current measurements for Greedy, Minimax and MCTS are in `docs/ALGORITHM_COMPARISON.md`. MCTS has no depth: it is measured by simulations within the time limit.
 
 Use the same machine, test positions and evaluation function when comparing results.
 
@@ -446,7 +481,7 @@ Before merging:
 - [x] Default DFS depth: `2` (see decisions.md)
 - [x] Bot calculation time limit: `3000 ms` in the app (see decisions.md)
 - [x] Evaluation features beyond material: `none for v1` (see decisions.md)
-- [ ] Teacher approval of the two algorithm definitions: `TODO`
+- [ ] Teacher approval of the algorithm definitions (Greedy, Minimax instead of DFS, and the added MCTS): `TODO`
 - [ ] Who will prepare the final report and presentation: `TODO`
 
 ---

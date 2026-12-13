@@ -8,18 +8,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createGame } from "../engine/chessGame";
 import { requestBotMove } from "../engine/botClient";
 import { getGameStatus } from "../utils/gameStatus";
-import { getPlayer } from "../utils/players";
+import { botTimeLimit, getPlayer } from "../utils/players";
 import { buildStoryboard, frameDuration } from "../utils/storyboard";
 
 // Defaults recorded in docs/decisions.md.
 export const DEFAULT_SETTINGS = {
   mode: "bot", // "human" = Human vs Human, "bot" = Human vs Bot, "bots" = Bot vs Bot
   humanColor: "w", // side the human plays in Human vs Bot
-  bot: { algorithm: "greedy", depth: 2 }, // the opponent in Human vs Bot
+  bot: { algorithm: "greedy", depth: 2, thinkMs: 1000 }, // the opponent in Human vs Bot (thinkMs: MCTS only)
   bots: {
     // both sides in Bot vs Bot
-    w: { algorithm: "greedy", depth: 2 },
-    b: { algorithm: "minimax", depth: 2 },
+    w: { algorithm: "greedy", depth: 2, thinkMs: 1000 },
+    b: { algorithm: "minimax", depth: 2, thinkMs: 1000 },
   },
   timeLimitMs: 3000, // safety limit for one bot move
   openingBook: true, // bots play random book openings, so games differ
@@ -116,14 +116,16 @@ export function useChessGame({ active, showThinking, speed }) {
       return undefined;
     }
     const position = game.fen();
-    const { algorithm, depth } = getPlayer(settings, game.turn());
+    const player = getPlayer(settings, game.turn());
+    const { algorithm, depth } = player;
     setTurn({ phase: "searching" });
     const cancel = requestBotMove(
       algorithm,
       {
         fen: position,
         depth,
-        timeLimitMs: settings.timeLimitMs,
+        timeLimitMs: botTimeLimit(settings, player),
+        previousPositions: game.history({ verbose: true }).map((move) => move.before), // MCTS avoids repeats
         useOpeningBook: settings.openingBook,
         trace: true,
       },
