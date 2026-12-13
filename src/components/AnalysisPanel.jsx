@@ -3,7 +3,10 @@
 // bot's last move, plus totals for the game.
 import { formatMetrics } from "../utils/formatMetrics";
 
-const ALGORITHM_NAMES = { greedy: "Greedy Best-First", dfs: "Depth-Limited DFS" };
+const ALGORITHM_NAMES = {
+  greedy: "Greedy Best-First",
+  minimax: "Minimax + alpha-beta",
+};
 
 export default function AnalysisPanel({ result, results, timeLimitMs, isBotGame }) {
   if (!isBotGame) {
@@ -48,6 +51,9 @@ export default function AnalysisPanel({ result, results, timeLimitMs, isBotGame 
         <dt>Depth reached</dt>
         <dd>{metrics.depth}</dd>
       </dl>
+      {result.fromBook && (
+        <p className="muted">Opening book move: picked at random from known openings, no search.</p>
+      )}
       {hitTimeLimit && (
         <p className="warning">Stopped at the time limit, so not every line was searched.</p>
       )}

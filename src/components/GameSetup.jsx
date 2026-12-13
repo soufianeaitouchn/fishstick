@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { ALGORITHMS } from "../engine/index";
 
-const ALGORITHM_LABELS = { greedy: "Greedy Best-First (1 ply)", dfs: "Depth-Limited DFS" };
+const ALGORITHM_LABELS = {
+  greedy: "Greedy Best-First (1 ply)",
+  minimax: "Minimax + alpha-beta",
+};
+const USES_DEPTH = ["minimax"];
 const DEPTHS = [1, 2, 3, 4];
 const TIME_LIMITS = [1000, 3000, 5000, 10000];
 
@@ -46,8 +50,8 @@ export default function GameSetup({ settings, onStart, disabled }) {
         </label>
 
         <label>
-          DFS depth
-          <select value={draft.depth} onChange={update("depth")} disabled={!isBot || draft.algorithm !== "dfs"}>
+          Search depth
+          <select value={draft.depth} onChange={update("depth")} disabled={!isBot || !USES_DEPTH.includes(draft.algorithm)}>
             {DEPTHS.map((d) => (
               <option key={d} value={d}>
                 {d} {d === 1 ? "ply" : "plies"}
@@ -75,6 +79,16 @@ export default function GameSetup({ settings, onStart, disabled }) {
             <option value="w">White</option>
             <option value="b">Black</option>
           </select>
+        </label>
+
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={draft.openingBook}
+            onChange={(event) => setDraft((current) => ({ ...current, openingBook: event.target.checked }))}
+            disabled={!isBot}
+          />
+          Random openings
         </label>
 
         <button type="submit" disabled={disabled}>

@@ -3,12 +3,12 @@ import { getBotMove, ALGORITHMS } from "./index";
 import { createGame, START_FEN, toMoveObject } from "./chessGame";
 
 describe("engine setup", () => {
-  it("lists both algorithms", () => {
-    expect(ALGORITHMS).toEqual(["greedy", "dfs"]);
+  it("lists all algorithms", () => {
+    expect(ALGORITHMS).toEqual(["greedy", "minimax"]);
   });
 
   it("rejects an unknown algorithm", () => {
-    expect(() => getBotMove("minimax", { fen: START_FEN })).toThrow("Unknown algorithm");
+    expect(() => getBotMove("random", { fen: START_FEN })).toThrow("Unknown algorithm");
   });
 
   it("creates independent games", () => {

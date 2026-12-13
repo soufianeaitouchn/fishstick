@@ -1,4 +1,4 @@
-// Measures both bots on the same positions and plays bot-vs-bot games.
+// Measures the bots on the same positions and plays bot-vs-bot games.
 // Run with:  npm run compare
 // Results go in docs/ALGORITHM_COMPARISON.md. Numbers depend on the machine.
 import { getBotMove } from "../src/engine/index";
@@ -15,8 +15,8 @@ const POSITIONS = [
 
 const CONFIGS = [
   { algorithm: "greedy", depth: 1 },
-  { algorithm: "dfs", depth: 2 },
-  { algorithm: "dfs", depth: 3 },
+  { algorithm: "minimax", depth: 2 },
+  { algorithm: "minimax", depth: 3 },
 ];
 
 const DEFAULT_TIME_LIMIT_MS = 3000;
@@ -28,7 +28,8 @@ function san(fen, move) {
 }
 
 function label({ algorithm, depth }) {
-  return algorithm === "greedy" ? "Greedy" : `DFS d${depth}`;
+  const names = { greedy: "Greedy", minimax: "Minimax" };
+  return algorithm === "greedy" ? "Greedy" : `${names[algorithm]} d${depth}`;
 }
 
 console.log("## Fixed positions (no time limit, full search)\n");
@@ -38,7 +39,7 @@ for (const { name, fen } of POSITIONS) {
   for (const config of CONFIGS) {
     const r = getBotMove(config.algorithm, { fen, depth: config.depth, timeLimitMs: 0 });
     console.log(
-      `| ${name} | \`${fen}\` | ${config.algorithm === "greedy" ? "Greedy" : "DFS"} | ${config.depth} | ` +
+      `| ${name} | \`${fen}\` | ${label(config).split(" ")[0]} | ${config.depth} | ` +
         `${r.positionsEvaluated.toLocaleString("en-US")} | ${r.elapsedMs.toFixed(0)} | ${san(fen, r.move)} | ${r.score} |`
     );
   }
@@ -84,8 +85,10 @@ function playGame(white, black) {
 }
 
 const MATCHES = [
+  // Greedy against Minimax depth 2, both colours.
   [CONFIGS[0], CONFIGS[1]],
   [CONFIGS[1], CONFIGS[0]],
+  // Minimax depth 2 against depth 3, both colours.
   [CONFIGS[1], CONFIGS[2]],
   [CONFIGS[2], CONFIGS[1]],
 ];
