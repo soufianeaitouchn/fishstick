@@ -9,6 +9,8 @@ Play Human vs Human, or Human vs Bot with the algorithm of your choice, and comp
 
 With "Random openings" ticked, the bots open with a random line from a small opening book (`src/engine/openingBook.js`), so games don't all start the same way.
 
+With "Trash talk" ticked, the bot comments on the game in a speech bubble: it brags about captures and checks, calls out your blunders and makes excuses when it's losing (`src/utils/trashTalk.js`).
+
 Greedy doesn't model the opponent's reply; Minimax does. Comparing them shows why that matters. Both share one evaluation (material plus piece-square tables), so neither is a strong engine, but Minimax plays sensible chess.
 
 ## Team
