@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS = {
   depth: 2, // search depth in plies for DFS and Minimax; Greedy ignores it
   timeLimitMs: 3000, // safety limit for one bot move
   humanColor: "w", // side the human plays in Human vs Bot
+  openingBook: true, // bot plays random book openings, so games differ
 };
 
 // Short pause before the bot searches, so React can paint "Bot is thinking…" first.
@@ -102,6 +103,7 @@ export function useChessGame() {
         fen: game.fen(),
         depth: settings.depth,
         timeLimitMs: settings.timeLimitMs,
+        useOpeningBook: settings.openingBook,
       });
       if (gameId !== gameIdRef.current || !result.move) {
         return;
@@ -111,7 +113,7 @@ export function useChessGame() {
       setFen(game.fen());
     }, BOT_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [isBotTurn, fen, game, settings.algorithm, settings.depth, settings.timeLimitMs]);
+  }, [isBotTurn, fen, game, settings.algorithm, settings.depth, settings.timeLimitMs, settings.openingBook]);
 
   const lastMove = history.length > 0 ? history[history.length - 1] : null;
 

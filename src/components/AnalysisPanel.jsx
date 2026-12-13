@@ -52,6 +52,9 @@ export default function AnalysisPanel({ result, results, timeLimitMs, isBotGame 
         <dt>Depth reached</dt>
         <dd>{metrics.depth}</dd>
       </dl>
+      {result.fromBook && (
+        <p className="muted">Opening book move: picked at random from known openings, no search.</p>
+      )}
       {hitTimeLimit && (
         <p className="warning">Stopped at the time limit, so not every line was searched.</p>
       )}

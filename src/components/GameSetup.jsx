@@ -82,6 +82,16 @@ export default function GameSetup({ settings, onStart, disabled }) {
           </select>
         </label>
 
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={draft.openingBook}
+            onChange={(event) => setDraft((current) => ({ ...current, openingBook: event.target.checked }))}
+            disabled={!isBot}
+          />
+          Random openings
+        </label>
+
         <button type="submit" disabled={disabled}>
           Start game
         </button>

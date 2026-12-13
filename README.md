@@ -8,6 +8,8 @@ A browser chess app with three search bots:
 
 Play Human vs Human, or Human vs Bot with the algorithm of your choice, and compare how each bot searches in the analysis panel.
 
+With "Random openings" ticked, the bots open with a random line from a small opening book (`src/engine/openingBook.js`), so games don't all start the same way.
+
 Greedy and DFS don't model the opponent's best reply; Minimax does. Comparing them shows why that matters. All three share one simple material-only evaluation, so none of them is a strong engine.
 
 ## Team
